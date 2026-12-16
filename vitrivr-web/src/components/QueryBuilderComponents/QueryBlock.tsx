@@ -30,6 +30,7 @@ export default function QueryBlock({block, onChange, onRemove, modalityOptions, 
         }
     });
     const isFederated = !localFeedback && modes.includes("prak");
+    const hasSceneSearch = modes.includes("clip") || modes.includes("siglip2");
     const toggle = (mode: BlockState["modality"]) => {
         const next = modes.includes(mode) ? modes.filter(value => value !== mode) : [...modes, mode];
         onChange({modalities: next, ...(mode === "prak" && !modes.includes(mode) ? {prakText: block.prakText ?? block.textQuery} : {}), modality: next.includes("clip") ? "clip" : next.includes("emotions") ? "emotions" : next[0] ?? "clip",
@@ -50,7 +51,7 @@ export default function QueryBlock({block, onChange, onRemove, modalityOptions, 
                 <option value="all">Match all</option><option value="any">Match any</option>
             </select>
         </label>}
-        {(modes.includes("clip") || isFederated) && <div className="sc-flatField">
+        {(hasSceneSearch || isFederated) && <div className="sc-flatField">
             {!isFederated && !localFeedback && queryTypeItems.length > 1 && <RadioGroup label="Query type" options={queryTypeItems} value={block.queryType} onChange={queryType => onChange({queryType, file: null})}/>}
             <label className="label" htmlFor={`scene-${block.id}`}>{isFederated ? "Visual description (PraK)" : "Scene description"}</label>
             {!isFederated && !localFeedback && block.queryType === "image" ? <Input type="image" onImageChange={file => onChange({file})}/> : <Input type="text" id={`scene-${block.id}`} value={block.textQuery} onChange={textQuery => onChange({textQuery})} placeholder="Describe the scene…"/>}
@@ -61,7 +62,7 @@ export default function QueryBlock({block, onChange, onRemove, modalityOptions, 
                 onChange={prakText => onChange({prakText})} placeholder="Describe what PraK should retrieve…"/>
         </div>}
         {modes.includes("vlm") && <div className="sc-flatField">
-            <label className="label" htmlFor={`vlm-${block.id}`}>VLM description search</label>
+            <label className="label" htmlFor={`vlm-${block.id}`}>VLM Captions</label>
             <Input type="text" id={`vlm-${block.id}`} value={block.vlmText ?? ""} onChange={vlmText => onChange({vlmText})}
                 placeholder="Search descriptions of objects, actions and relationships…"/>
             <p className="sc-personHint">Search frame descriptions generated during indexing.</p>
@@ -95,7 +96,7 @@ export default function QueryBlock({block, onChange, onRemove, modalityOptions, 
         </div>}
         {/*{!localFeedback && modes.includes("clip") && <p className="sc-personHint">CLIP ranks results matching your selected requirements.</p>}*/}
         {isFederated && <p className="sc-personHint">PraK, OCR and ASR search independently and contribute to a fused ranking. Leave an input blank to skip that source. PraK fusion currently uses one block.</p>}
-        {!localFeedback && !isFederated && !modes.includes("clip") && !modes.includes("vlm") && !modes.includes("emotions") && modes.length > 0 && <p className="sc-personHint">Matches are returned in ID order.</p>}
+        {!localFeedback && !isFederated && !hasSceneSearch && !modes.includes("vlm") && !modes.includes("emotions") && modes.length > 0 && <p className="sc-personHint">Matches are returned in ID order.</p>}
         {modes.includes("person") && modes.includes("asr") && <p className="sc-personHint">People and speech match the same segment; this does not identify the speaker.</p>}
     </div>;
 }

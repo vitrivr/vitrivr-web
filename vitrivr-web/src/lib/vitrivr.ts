@@ -482,7 +482,7 @@ function flatBlockRetrieval(block: BlockState, limit: string, prefix = "", scope
     const operations: Record<string, unknown> = {
         [key("emotions")]: {field: `emotions${block.emotionTarget ?? "face"}`, inputs: {vec: key("emotion")}, parameters: {limit}, ...(filter ? {filter} : {})},
     };
-    if (!modes.includes("clip")) return {inputs, operations, output: key("emotions")};
+    if (!modes.some(mode => mode === "clip" || mode === "siglip2" || mode === "vlm")) return {inputs, operations, output: key("emotions")};
     const clip = booleanRetrieval(block, limit, prefix, scope);
     Object.assign(inputs, clip.inputs);
     Object.assign(operations, clip.operations);

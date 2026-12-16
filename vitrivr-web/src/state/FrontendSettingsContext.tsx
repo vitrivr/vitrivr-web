@@ -1,12 +1,15 @@
 import {createContext, useContext, useState, type PropsWithChildren} from "react";
-import {defaultFrontendSettings, normalizeFrontendSettings, readFrontendSettings, SETTINGS_STORAGE_KEY, type FrontendSettings} from "../config/frontendSettings.ts";
+import {defaultFrontendSettings, normalizeFrontendSettings, readFrontendSettings, LEGACY_SETTINGS_STORAGE_KEY, SETTINGS_STORAGE_KEY, type FrontendSettings} from "../config/frontendSettings.ts";
 
 type SettingsContext = {settings: FrontendSettings; saveSettings: (settings: FrontendSettings) => boolean};
 const Context = createContext<SettingsContext | null>(null);
 
 export function FrontendSettingsProvider({children}: PropsWithChildren) {
     const [settings, setSettings] = useState<FrontendSettings>(() => {
-        try { return readFrontendSettings(localStorage.getItem(SETTINGS_STORAGE_KEY)); }
+        try {
+            const serialized = localStorage.getItem(SETTINGS_STORAGE_KEY);
+            return serialized ? readFrontendSettings(serialized) : readFrontendSettings(localStorage.getItem(LEGACY_SETTINGS_STORAGE_KEY), true);
+        }
         catch { return defaultFrontendSettings(); }
     });
     const saveSettings = (value: FrontendSettings) => {

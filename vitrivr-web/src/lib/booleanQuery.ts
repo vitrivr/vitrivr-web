@@ -23,10 +23,32 @@ export function blockCondition(block: BlockState): FilterCondition | undefined {
 export function booleanRetrieval(block: BlockState, limit = "1000", prefix = "", scope?: FilterCondition) {
     const key = (value: string) => prefix ? `${prefix}-${value}` : value;
     const filter = combineConditions("all", [blockCondition(block), scope]);
-    if (blockModalities(block).includes("clip")) {
-        if (!block.textQuery.trim()) throw new Error("Please enter a CLIP query.");
-        return {inputs: {[key("sceneText")]: {type: "TEXT" as const, data: block.textQuery.trim()}},
-            operations: {[key("scene")]: {field: "clip", inputs: {text: key("sceneText")}, parameters: {limit}, ...(filter ? {filter} : {})}}, output: key("scene")};
+    const modes = blockModalities(block);
+    const inputs: Record<string, {type: "TEXT"; data: string}> = {};
+    const operations: Record<string, unknown> = {};
+    const sources: Record<string, string> = {};
+    const addRankedSource = (name: string, field: string, input: string, text: string) => {
+        inputs[key(input)] = {type: "TEXT", data: text};
+        operations[key(name)] = {field, inputs: {text: key(input)}, parameters: {limit}, ...(filter ? {filter} : {})};
+        sources[name] = key(name);
+    };
+    if (modes.includes("clip") || modes.includes("siglip2")) {
+        const scene = block.textQuery.trim();
+        if (!scene) throw new Error(modes.includes("siglip2") ? "Please enter a scene description for SigLIP 2." : "Please enter a CLIP query.");
+        if (modes.includes("clip")) addRankedSource("scene", "clip", "sceneText", scene);
+        if (modes.includes("siglip2")) addRankedSource("siglip2", "siglip2", "sceneText", scene);
+    }
+    if (modes.includes("vlm")) {
+        const caption = (block.vlmText ?? (block.modality === "vlm" ? block.textQuery : "")).trim();
+        if (!caption) throw new Error("Please enter a VLM caption query.");
+        addRankedSource("captions", "vlmcaption", "captionText", caption);
+    }
+    const rankedOutputs = Object.values(sources);
+    if (rankedOutputs.length === 1) return {inputs, operations, output: rankedOutputs[0]};
+    if (rankedOutputs.length > 1) {
+        const output = key("rank-fusion");
+        operations[output] = {factory: "ReciprocalRankFusion", inputs: sources, parameters: {limit}};
+        return {inputs, operations, output};
     }
     if (!filter) throw new Error("Please add at least one nonempty condition.");
     return {inputs: {}, operations: {[key("matches")]: {factory: "FilteredRetrieval", inputs: {}, parameters: {limit, ...(block.retrievableType?.trim() ? {retrievableType: block.retrievableType.trim()} : {})}, filter}}, output: key("matches")};

@@ -1,7 +1,7 @@
 import {useMemo, useState, type FormEvent, type ReactNode} from "react";
 import {useInteractionSnapshot} from "../logging/react.ts";
 import {defaultFrontendSettings, normalizeFrontendSettings, type FrontendSettings, type FrontendView} from "../config/frontendSettings.ts";
-import {queryTypeOptions} from "../config/queryModalities.ts";
+import {isVbsSearchModality, queryTypeOptions} from "../config/queryModalities.ts";
 import {useFrontendSettings} from "../state/FrontendSettingsContext.tsx";
 import {useSearch} from "../state/SearchContext.tsx";
 import {activeQueryFilters, enabledResourceFilters} from "../lib/queryFilters.ts";
@@ -143,7 +143,10 @@ export default function FrontendSettingsPanel({onClose, schemaSelector}: {onClos
         <details className="fs-section" open>
             <summary>Query</summary>
             <div className={`fs-grid fs-queryOptions${frontendView === "VBS" ? " fs-queryOptions--single" : ""}`}>
-                <Choices label="Modalities" options={queryTypeOptions.filter(option => frontendView === "VBS" || option.value !== "vlm")} value={queryTypes.filter(value => frontendView === "VBS" || value !== "vlm")} onChange={values => setQueryTypes(frontendView === "CASTLE" && queryTypes.includes("vlm") ? [...values, "vlm"] : values)} disabledValues={frontendView === "VBS" ? ["prak"] : []}/>
+                <Choices label="Modalities" options={queryTypeOptions.filter(option => frontendView === "VBS" || !isVbsSearchModality(option.value))}
+                    value={queryTypes.filter(value => frontendView === "VBS" || !isVbsSearchModality(value))}
+                    onChange={values => setQueryTypes(frontendView === "CASTLE" ? [...values, ...queryTypes.filter(isVbsSearchModality)] : values)}
+                    disabledValues={frontendView === "VBS" ? ["prak"] : []}/>
                 {frontendView === "CASTLE" && <Choices label="Resource filters" options={resourceOptions} value={resourceFilters} onChange={setResourceFilters}/>}
             </div>
             <p className="fs-note">Use the arrows to reorder. The first enabled modality is the default for new blocks.</p>

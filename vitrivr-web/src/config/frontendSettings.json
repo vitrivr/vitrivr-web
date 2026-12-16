@@ -1,58 +1,18 @@
 {
-  "frontendView": "CASTLE",
+  "frontendView": "VBS",
   "bayesianRefinementEnabled": true,
-  "enabledResourceFilters": [
-    "day",
-    "sourceType",
-    "source"
-  ],
+  "enabledResourceFilters": [],
   "enabledQueryTypes": [
     "clip",
+    "siglip2",
     "vlm",
     "ocr",
-    "asr",
-    "person",
-    "prak"
+    "asr"
   ],
-  "personNames": [
-    "unknown",
-    "Allie",
-    "Bj\u00f6rn",
-    "Cathal",
-    "Florian",
-    "Klaus",
-    "Luca",
-    "Onanong",
-    "Stevan",
-    "Tien",
-    "Werner"
-  ],
-  "recordingDays": [
-    "day1",
-    "day2",
-    "day3",
-    "day4"
-  ],
-  "sourcePersons": [
-    "Allie",
-    "Bao",
-    "Bj\u00f6rn",
-    "Cathal",
-    "Florian",
-    "Klaus",
-    "Luca",
-    "Onanong",
-    "Stevan",
-    "Tien",
-    "Werner"
-  ],
-  "sourceLocations": [
-    "Kitchen",
-    "Living1",
-    "Living2",
-    "Meeting",
-    "Reading"
-  ],
+  "personNames": [],
+  "recordingDays": [],
+  "sourcePersons": [],
+  "sourceLocations": [],
   "vlmReranking": {
     "model": "qwen3-vl-4b",
     "candidateLimit": 50

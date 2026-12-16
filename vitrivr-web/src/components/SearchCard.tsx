@@ -614,10 +614,6 @@ export function SearchCard() {
         onToggle: toggleRelevant, disabled: loading || !feedbackReady,
     } : undefined;
     const onSearch = async () => {
-        if (blocks.some(block => blockModalities(block).includes("vlm"))) {
-            setFlash({show: true, message: "VLM description search is unavailable on this backend. Deselect VLM to search with the other modalities; your VLM text will be kept."});
-            return;
-        }
         if (blocks.some(block => !blockModalities(block).length || blockModalities(block).some(mode => !modalityOptions.some(option => option.value === mode)))) {
             setFlash({show: true, message: "Select a query type enabled in the frontend settings and supported by this schema."});
             return;

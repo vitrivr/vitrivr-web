@@ -1,6 +1,7 @@
 import jsonDefaults from "./frontendSettings.json" with {type: "json"};
 import type {VisualDeduplicationSettings} from "../lib/visualDeduplication.ts";
 import {vlmModelOptions, type VlmRerankingPreferences} from "../lib/vlm.ts";
+import {queryTypeOptions} from "./queryModalities.ts";
 
 import {normalizeDresNaming, type DresNamingSettings} from "../dres/naming.ts";
 
@@ -20,7 +21,8 @@ export type FrontendSettings = {
     vlmReranking: VlmRerankingPreferences;
 };
 
-export const SETTINGS_STORAGE_KEY = "vitrivr_frontend_settings_v1";
+export const SETTINGS_STORAGE_KEY = "vitrivr_frontend_settings_v2";
+export const LEGACY_SETTINGS_STORAGE_KEY = "vitrivr_frontend_settings_v1";
 
 function record(value: unknown): Record<string, unknown> {
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Settings must be an object.");
@@ -38,7 +40,7 @@ export function normalizeFrontendSettings(value: unknown): FrontendSettings {
     if (input.frontendView !== "CASTLE" && input.frontendView !== "VBS") throw new Error("Frontend view must be CASTLE or VBS.");
     if (typeof input.bayesianRefinementEnabled !== "boolean") throw new Error("Bayesian refinement must be enabled or disabled.");
     const enabledQueryTypes = list("enabledQueryTypes").filter(type => type !== "filter");
-    if (enabledQueryTypes.some(type => !["clip", "vlm", "emotions", "ocr", "asr", "person", "prak"].includes(type))) throw new Error("Unknown query type.");
+    if (enabledQueryTypes.some(type => !queryTypeOptions.some(option => option.value === type))) throw new Error("Unknown query type.");
     const enabledResourceFilters = list("enabledResourceFilters");
     if (enabledResourceFilters.some(type => !["day", "sourceType", "source"].includes(type))) throw new Error("Unknown resource filter.");
     const visual = {...jsonDefaults.visualDeduplication, ...record(input.visualDeduplication)};
@@ -71,8 +73,12 @@ export function defaultFrontendSettings(): FrontendSettings {
     return normalizeFrontendSettings(jsonDefaults);
 }
 
-export function readFrontendSettings(serialized: string | null): FrontendSettings {
-    try { return serialized ? normalizeFrontendSettings(JSON.parse(serialized)) : defaultFrontendSettings(); }
+export function readFrontendSettings(serialized: string | null, legacy = false): FrontendSettings {
+    try {
+        const settings = serialized ? normalizeFrontendSettings(JSON.parse(serialized)) : defaultFrontendSettings();
+        if (legacy && !settings.enabledQueryTypes.includes("siglip2")) settings.enabledQueryTypes.push("siglip2");
+        return settings;
+    }
     catch { return defaultFrontendSettings(); }
 }
 
