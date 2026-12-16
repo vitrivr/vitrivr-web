@@ -2,7 +2,9 @@ import {RetrievalService} from "./services/RetrievalService.ts";
 import {LoggedHttpRequest} from "../../logging/adapters/LoggedHttpRequest.ts";
 import {OpenAPI, type OpenAPIConfig} from "./core/OpenAPI.ts";
 import type {VlmRerankingRequest, VlmRerankingResponse} from "../../lib/vlm.ts";
+import {checkVideoQuestionSize, indexedVideoDescriptions, videoDescriptionsQuery, type VideoQuestionAnswer, type VideoQuestionRequest} from "../../lib/videoQuestion.ts";
 import type {ApiRequestOptions} from "./core/ApiRequestOptions.ts";
+import type {QueryResult} from "./models/QueryResult.ts";
 
 export const API_BASE = import.meta.env.VITE_VITRIVR_BASE_URL;
 const config: OpenAPIConfig = {
@@ -32,4 +34,14 @@ async function post<T>(url: string, schema: string, body: ApiRequestOptions["bod
 
 export function postRerankedQuery(schema: string, body: VlmRerankingRequest, signal: AbortSignal) {
     return post<VlmRerankingResponse>("/api/{schema}/query/rerank", schema, body, signal);
+}
+
+export async function loadVideoDescriptions(schema: string, path: string, signal: AbortSignal) {
+    const response = await post<QueryResult>("/api/{schema}/query", schema, videoDescriptionsQuery(path), signal);
+    return indexedVideoDescriptions(response.retrievables);
+}
+
+export function postVideoQuestion(schema: string, body: VideoQuestionRequest, signal: AbortSignal) {
+    checkVideoQuestionSize(body);
+    return post<VideoQuestionAnswer>("/api/{schema}/video/qa", schema, body, signal);
 }

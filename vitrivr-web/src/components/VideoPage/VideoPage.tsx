@@ -15,6 +15,7 @@ import {submitVideo, submitText} from "../../dres/generated/api/dresSubmit.ts";
 import NearestNeighbor from "./NearestNeighbor.tsx";
 import POVs from "./POVs.tsx";
 import VideoQA from "./VideoQA.tsx";
+import VideoQuestion from "./VideoQuestion.tsx";
 import {getHourFromFilename, getVideoAtOffset, getVideoViewPlayback, parseVideoURL} from "./VideoHourUtils.ts";
 import HourGallery from "./HourGallery.tsx";
 import {useCastleRecordings} from "./useCastleRecordings.ts";
@@ -288,6 +289,8 @@ export default function VideoPage() {
                                 </button>
                             </form>
                         </div>
+                        {!isCastleView && <VideoQuestion key={`${schema}:${id}:${activeVideoSrc}:${sourcePath ?? ""}`} schema={schema}
+                            sourcePath={sourcePath} fileUrl={activeMp4Src} playbackUrl={activeVideoSrc} player={() => videoRef.current}/>}
                     </div>
                     {isCastleView && <div className="vp-hour vp-hour--next">
                         <HourGallery src={hourlySrc} direction="next" offset={hourOffset} onPrevious={goPreviousHour} onNext={goNextHour} recordings={recordings}/>
