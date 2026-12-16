@@ -58,6 +58,7 @@ import {type DropdownItem} from "./QueryBuilderComponents/Dropdown.tsx";
 import "./QueryBuilderComponents/Dropdown.css";
 import {type RadioOption} from "./QueryBuilderComponents/RadioGroup.tsx";
 import ResultsGrid from "./Results/ResultsGrid.tsx";
+import {selectQuestionResults} from "../lib/captionAnswers.ts";
 import {groupResultsByVideo} from "./Results/groupResults.ts";
 import {buildQueryBlock, buildTemporalQuery, buildSegmentMediaUrls, mediaNameFromPath, pickFilePath, type VitrivrRetrievable} from "../lib/vitrivr.ts";
 import {isBayesianRefinementEnabled, type FrontendView} from "../config/frontendSettings.ts";
@@ -140,6 +141,7 @@ export type BlockState = {
     ocrText?: string;
     prakText?: string;
     vlmText?: string;
+    captionSearch?: "question" | "keywords";
     asrText?: string;
     ocrMatch?: "fulltext" | "contains" | "exact";
     asrMatch?: "fulltext" | "contains" | "exact";
@@ -366,6 +368,7 @@ export function SearchCard() {
     } = useSearch();
     const isLocalFeedback = schema.toLowerCase() === "castle";
     const [visibleCount, setVisibleCount] = useState(resultView === "video" ? GROUP_PAGE_SIZE : PAGE_SIZE);
+    const [includeSceneMatches, setIncludeSceneMatches] = useState(false);
     const resultLogRoot = useRef<HTMLDivElement>(null);
     const loggingEnabled = useLoggingEnabled();
     useEffect(() => {
@@ -432,7 +435,7 @@ export function SearchCard() {
     const modalityOptions = enabledQueryModalities(schema, settings.enabledQueryTypes, settings.frontendView)
         .filter(option => blocks.length === 1 || option.value !== "prak");
 
-    const queryKey = feedbackQueryKey({schema, frontendView: settings.frontendView, blocks, queryFilters, enabledQueryTypes: settings.enabledQueryTypes,
+    const queryKey = feedbackQueryKey({schema, frontendView: settings.frontendView, blocks, queryFilters, vlmModel, enabledQueryTypes: settings.enabledQueryTypes,
         enabledResourceFilters: settings.enabledResourceFilters, personNames: settings.personNames,
         visualDeduplication: settings.visualDeduplication, bayesianRefinementEnabled: refinementEnabled});
     const latestQueryKey = useRef(queryKey);
@@ -482,6 +485,9 @@ export function SearchCard() {
         videoRank: item.videoRank ?? originalVideoRanks.get(item.parentId || item.mediaItemName || item.id)}))
         .filter(i => mediaFilter[i.kind]);
 
+    const sceneCount = filteredItems.length;
+    const questionSelection = selectQuestionResults(filteredItems, includeSceneMatches);
+    filteredItems = questionSelection.visible;
     if (mediaFilter.uniqueVideos && resultView === "ranked") {
         filteredItems = dedupeVideos(filteredItems);
     }
@@ -677,8 +683,8 @@ export function SearchCard() {
             if (blocks.length === 1) {
                 const block = blocks[0];
                 if (block.queryType === "image" && !block.file) throw new Error("Please attach an image.");
-                body = buildQueryBlock(block.queryType === "image" ? {...block, textQuery: await fileToBase64(block.file)} : block, scope);
-            } else body = buildTemporalQuery(blocks, scope);
+                body = buildQueryBlock(block.queryType === "image" ? {...block, textQuery: await fileToBase64(block.file)} : block, scope, vlmModel);
+            } else body = buildTemporalQuery(blocks, scope, vlmModel);
             if (!isCurrentSearch(generation)) return;
             const request = applyVisualDeduplication(body, visualDeduplicationEnabled, settings.visualDeduplication);
             setItems([]);
@@ -730,7 +736,7 @@ export function SearchCard() {
         } catch (err) {
             if (!isCurrentSearch(generation)) return;
             console.log(String(err))
-            setError(err instanceof Error ? err.message : String(err));
+            setError(feedbackErrorMessage(err));
         } finally {
             if (isCurrentSearch(generation)) setLoading(false);
         }
@@ -820,6 +826,11 @@ export function SearchCard() {
                             <div className="panel__head row-between">
                                 <div className="stack-xs">
                                     <h2 className="panel__title">Results <span className="sc-resultCount" role="status">{filteredItems.length}{filteredItems.length !== items.length ? ` of ${items.length}` : ""} results</span></h2>
+                                    {questionSelection.questionResults && questionSelection.answerCount === 0 &&
+                                        <span role="status">These shots match your search. Qwen found no answer it could support with the captions it checked.</span>}
+                                    {questionSelection.questionResults && questionSelection.answerCount > 0 && questionSelection.answerCount < sceneCount &&
+                                        <label><input type="checkbox" checked={includeSceneMatches}
+                                            onChange={event => setIncludeSceneMatches(event.target.checked)}/> Include {sceneCount - questionSelection.answerCount} scene-only matches</label>}
                                 </div>
 
                                 <div className="sc-resultsControls">

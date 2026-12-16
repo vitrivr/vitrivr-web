@@ -4,6 +4,7 @@ import Dropdown, {type DropdownItem} from "./Dropdown.tsx";
 import {DEFAULT_IDENTITY_FIELD, identityFieldOptions, type IdentityField} from "../../lib/personQuery.ts";
 import {blockModalities, flattenBlock} from "../../lib/blockModalities.ts";
 import PersonSelector from "./PersonSelector.tsx";
+import {VLM_PROMPT_LIMIT} from "../../lib/vlm.ts";
 import Input from "./Input.tsx";
 import type {BlockState} from "../SearchCard.tsx";
 
@@ -62,10 +63,17 @@ export default function QueryBlock({block, onChange, onRemove, modalityOptions, 
                 onChange={prakText => onChange({prakText})} placeholder="Describe what PraK should retrieve…"/>
         </div>}
         {modes.includes("vlm") && <div className="sc-flatField">
-            <label className="label" htmlFor={`vlm-${block.id}`}>VLM Captions</label>
+            <label className="label">VLM Captions
+                <select value={block.captionSearch ?? "keywords"} onChange={event => onChange({captionSearch: event.target.value === "question" ? "question" : "keywords"})}>
+                    <option value="question">Ask Qwen</option>
+                    <option value="keywords">Caption keywords</option>
+                </select>
+            </label>
+            <label className="label" htmlFor={`vlm-${block.id}`}>{block.captionSearch === "question" ? "Question" : "Keywords"}</label>
             <Input type="text" id={`vlm-${block.id}`} value={block.vlmText ?? ""} onChange={vlmText => onChange({vlmText})}
-                placeholder="Search descriptions of objects, actions and relationships…"/>
-            <p className="sc-personHint">Search frame descriptions generated during indexing.</p>
+                maxLength={block.captionSearch === "question" ? VLM_PROMPT_LIMIT : undefined}
+                placeholder={block.captionSearch === "question" ? "Which shots show someone handing a bag to another person?" : "Enter caption keywords…"}/>
+            {block.captionSearch === "question" && <p className="sc-personHint">Qwen looks for answers in matching shots and across the full captions of the strongest candidate videos.</p>}
         </div>}
         {(["ocr", "asr"] as const).filter(field => modes.includes(field)).map(field => <div className="sc-flatField" key={field}>
             <label className="label" htmlFor={`${field}-${block.id}`}>{field === "ocr" ? "Visible text (OCR)" : "Spoken text (ASR)"}</label>

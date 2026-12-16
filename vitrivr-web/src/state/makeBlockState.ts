@@ -11,6 +11,7 @@ export function makeBlockState(schema = "", configured?: readonly string[], fron
         emotion: undefined,
         emotionTarget: "face",
         queryType: "text",
+        captionSearch: "question",
         textQuery: "",
         file: null,
     };

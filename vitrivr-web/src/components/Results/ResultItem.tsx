@@ -18,6 +18,7 @@ type BaseProps = {
     videoRank?: number,
     displayPosition?: number,
     evidence?: SourceEvidence[],
+    answers?: {key: string; question: string; answer?: string; caption?: string; videoEvidence: boolean; contextual: boolean}[],
     mappingError?: string,
     resultScore?: number,
     relevance?: {selected: boolean; onToggle: () => void; disabled: boolean; reason?: string; unavailableLabel?: string},
@@ -220,6 +221,12 @@ export default function ResultItem(props: ResultItemProps) {
                         {props.mappingError && <span className="sc-mappingError" aria-label="Feedback mapping error">{props.mappingError}</span>}
                     </figcaption>
                 </Link>
+                {props.answers?.map(({key, question, answer, caption, videoEvidence, contextual}) => <div className="ri-questionAnswer" key={key}>
+                    <small>{question}</small>
+                    {answer ? <><small>{contextual ? "Possible answer from this video" : videoEvidence ? "Answer from this video" : "Answer from this shot"}</small>
+                        <strong>{answer}</strong></> : <span>Scene match</span>}
+                    {caption && <details><summary>{videoEvidence ? "Show video evidence" : "Show caption"}</summary><p>{caption}</p></details>}
+                </div>)}
 
                 {props.kind === "video" && kind === "text" && <form className="ri-textSubmission" aria-label="DRES text submission"
                     onSubmit={onSubmit} onClick={event => event.stopPropagation()}>

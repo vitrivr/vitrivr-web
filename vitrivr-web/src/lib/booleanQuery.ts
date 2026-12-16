@@ -1,4 +1,5 @@
 import {blockModalities} from "./blockModalities.ts";
+import {VLM_PROMPT_LIMIT} from "./vlm.ts";
 import {combineConditions, personCondition, type FilterCondition} from "./booleanFilters.ts";
 import type {BlockState} from "../components/SearchCard.tsx";
 import {selectedPersonNames, personFilterOptions} from "./personQuery.ts";
@@ -20,7 +21,7 @@ export function blockCondition(block: BlockState): FilterCondition | undefined {
         personCondition(selectedPersonNames(block), personFilterOptions(block)), ...extra]);
 }
 
-export function booleanRetrieval(block: BlockState, limit = "1000", prefix = "", scope?: FilterCondition) {
+export function booleanRetrieval(block: BlockState, limit = "1000", prefix = "", scope?: FilterCondition, model = "qwen") {
     const key = (value: string) => prefix ? `${prefix}-${value}` : value;
     const filter = combineConditions("all", [blockCondition(block), scope]);
     const modes = blockModalities(block);
@@ -40,8 +41,17 @@ export function booleanRetrieval(block: BlockState, limit = "1000", prefix = "",
     }
     if (modes.includes("vlm")) {
         const caption = (block.vlmText ?? (block.modality === "vlm" ? block.textQuery : "")).trim();
-        if (!caption) throw new Error("Please enter a VLM caption query.");
-        addRankedSource("captions", "vlmcaption", "captionText", caption);
+        if (block.captionSearch === "question") {
+            if (!caption || caption.length > VLM_PROMPT_LIMIT) throw new Error(`Enter a question between 1 and ${VLM_PROMPT_LIMIT} characters.`);
+            operations[key("questionCandidates")] = {factory: "QuestionCandidates", inputs: {},
+                parameters: {model, question: caption, limit: "100"}, ...(filter ? {filter} : {})};
+            operations[key("captions")] = {factory: "CaptionQuestion", inputs: {in: key("questionCandidates")},
+                parameters: {model, question: caption}};
+            sources.captions = key("captions");
+        } else {
+            if (!caption) throw new Error("Please enter a VLM caption query.");
+            addRankedSource("captions", "vlmcaption", "captionText", caption);
+        }
     }
     const rankedOutputs = Object.values(sources);
     if (rankedOutputs.length === 1) return {inputs, operations, output: rankedOutputs[0]};

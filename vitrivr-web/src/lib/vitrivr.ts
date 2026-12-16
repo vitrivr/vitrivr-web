@@ -206,7 +206,7 @@ export async function fetchSchemas(): Promise<string[]> {
  * Build a temporal query that consists of multiple QueryBlocks.
  * @param blocks ordered list of QueryBlocks from the UI
  */
-export function buildTemporalQuery(blocks: BlockState[], scope?: FilterCondition) {
+export function buildTemporalQuery(blocks: BlockState[], scope?: FilterCondition, model?: string) {
     if (blocks.some(isFederatedBlock)) throw new Error("PraK ranked fusion currently supports a single query block.");
     const LIMIT = "1000";
     const summary: string[] = [];
@@ -231,7 +231,7 @@ export function buildTemporalQuery(blocks: BlockState[], scope?: FilterCondition
         const inName = `in${opIdx}`;
 
         if (b.modalities) {
-            const search = flatBlockRetrieval(b, LIMIT, `block-${opIdx}`, scope);
+            const search = flatBlockRetrieval(b, LIMIT, `block-${opIdx}`, scope, model);
             Object.assign(inputs, search.inputs);
             Object.assign(operations, search.operations);
             temporalInputs[inName] = search.output;
@@ -471,10 +471,10 @@ export function buildTextQuery(field: string, prompt: string, emotions: string =
 }
 
 /** Build the selected ranked modalities, applying hard requirements to each leaf. */
-function flatBlockRetrieval(block: BlockState, limit: string, prefix = "", scope?: FilterCondition) {
+function flatBlockRetrieval(block: BlockState, limit: string, prefix = "", scope?: FilterCondition, model?: string) {
     const modes = blockModalities(block);
     if (!modes.length) throw new Error("Please select at least one modality.");
-    if (!modes.includes("emotions")) return booleanRetrieval(block, limit, prefix, scope);
+    if (!modes.includes("emotions")) return booleanRetrieval(block, limit, prefix, scope, model);
     if (!block.emotion) throw new Error("Please select an emotion.");
     const key = (name: string) => prefix ? `${prefix}-${name}` : name;
     const filter = combineConditions("all", [blockCondition(block), scope]);
@@ -483,7 +483,7 @@ function flatBlockRetrieval(block: BlockState, limit: string, prefix = "", scope
         [key("emotions")]: {field: `emotions${block.emotionTarget ?? "face"}`, inputs: {vec: key("emotion")}, parameters: {limit}, ...(filter ? {filter} : {})},
     };
     if (!modes.some(mode => mode === "clip" || mode === "siglip2" || mode === "vlm")) return {inputs, operations, output: key("emotions")};
-    const clip = booleanRetrieval(block, limit, prefix, scope);
+    const clip = booleanRetrieval(block, limit, prefix, scope, model);
     Object.assign(inputs, clip.inputs);
     Object.assign(operations, clip.operations);
     for (const [name, source] of [["scene", clip.output], ["emotion", key("emotions")]]) {
@@ -494,10 +494,10 @@ function flatBlockRetrieval(block: BlockState, limit: string, prefix = "", scope
     return {inputs, operations, output: key("fusion")};
 }
 
-export function buildQueryBlock(block: BlockState, scope?: FilterCondition) {
+export function buildQueryBlock(block: BlockState, scope?: FilterCondition, model?: string) {
     if (isFederatedBlock(block)) return withPrakMetadata(federatedQueryFromBlock(block));
     if (block.modalities) {
-        const retrieval = flatBlockRetrieval(block, "1000", "", scope);
+        const retrieval = flatBlockRetrieval(block, "1000", "", scope, model);
         const query = appendBooleanLookups(retrieval);
         // Fusion already aggregates scores at the parent level.
         if (retrieval.output === "fusion") {
@@ -511,7 +511,7 @@ export function buildQueryBlock(block: BlockState, scope?: FilterCondition) {
         if (!block.emotion) throw new Error("Please select an emotion.");
         return buildTextQuery("emotions", "", block.emotion, block.emotionTarget, [], {}, combineConditions("all", [blockCondition(block), scope]));
     }
-    return appendBooleanLookups(booleanRetrieval(block, "1000", "", scope));
+    return appendBooleanLookups(booleanRetrieval(block, "1000", "", scope, model));
 }
 
 /**

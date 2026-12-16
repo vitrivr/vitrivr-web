@@ -217,3 +217,7 @@
 .ri-textSubmission .ri-textInput { box-sizing: border-box; min-width: 0; width: 100%; max-width: none; box-shadow: none; border-radius: 6px; font-size: 12px; }
 .ri-textSubmission .btn { margin-left: auto; font-size: 11px; }
 .ri-textSubmission .ri-textInput:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.ri-questionAnswer { padding: 8px 12px 12px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.ri-questionAnswer small, .ri-questionAnswer details { color: var(--text-2); }
+.ri-questionAnswer summary { cursor: pointer; font-size: 0.85em; }
+.ri-questionAnswer p { margin: 4px 0 0; white-space: pre-line; }

@@ -1,4 +1,5 @@
 import {fusionEvidence} from "../../lib/prakFederated.ts";
+import {captionAnswers} from "../../lib/captionAnswers.ts";
 import ResultItem from "./ResultItem.tsx";
 import {resultName} from "./resultName.ts";
 import {useFrontendSettings} from "../../state/FrontendSettingsContext.tsx";
@@ -16,6 +17,7 @@ export default function ResultsGrid({items, beforeNavigate, feedback}: {items: M
         <div className="results-grid sc-resultsGrid">
             {items.map(({id, parentId, kind, url, videoUrl, name, mediaItemName, sourcePath, thumbUrl, rawType, start, end, searchRank, videoRank, score, properties}, index) => {
                 const logRanks = {videoRank: videoRank ?? videoRanks.get(parentId || mediaItemName || id), displayPosition: index + 1};
+                const answers = captionAnswers(properties);
                 const eligible = properties?.["fusion.feedbackEligible"] === "true" && feedback?.eligibleIds.includes(id);
                 const evidence = fusionEvidence(properties).filter(source => source.weight !== 0);
                 const relevance = feedback ? {selected: feedback.selectedIds.includes(id), onToggle: () => feedback.onToggle(id),
@@ -26,7 +28,7 @@ export default function ResultsGrid({items, beforeNavigate, feedback}: {items: M
                     return <ResultItem {...logRanks} mappingError={properties?.["prak.mappingError"]} evidence={evidence} resultScore={score} relevance={relevance} key={id} id={id} searchRank={searchRank} kind="image" mediaClassName="ri-media" onBeforeOpen={beforeNavigate}/>;
                 }
                 if (kind === "video") {
-                    return <ResultItem {...logRanks} mappingError={properties?.["prak.mappingError"]} evidence={evidence} resultScore={score} relevance={relevance} key={id} id={id} searchRank={searchRank} kind="video" showDuration start={start} end={end}
+                    return <ResultItem {...logRanks} answers={answers} mappingError={properties?.["prak.mappingError"]} evidence={evidence} resultScore={score} relevance={relevance} key={id} id={id} searchRank={searchRank} kind="video" showDuration start={start} end={end}
                         mediaItemName={mediaItemName ?? name} sourcePath={sourcePath} posterOnly={settings.frontendView === "VBS"}
                         preload="none" controls={false}
                         mediaClassName="ri-media" getPosterSrc={() => thumbUrl ?? ""}

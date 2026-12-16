@@ -14,7 +14,7 @@ export const visualDeduplicationSettings: VisualDeduplicationSettings = settings
 type Query = {operations: Record<string, unknown>; output: string};
 
 const lookupFactories = new Set(["RelationExpander", "ScoreAggregator", "FieldLookup", "ObjectFieldLookup"]);
-const compositionFactories = new Set(["And", "WeightedScoreFusion", "TemporalSequenceAggregator", "ReciprocalRankFusion"]);
+const compositionFactories = new Set(["And", "WeightedScoreFusion", "TemporalSequenceAggregator", "ReciprocalRankFusion", "CaptionQuestion"]);
 
 /** Find the complete matching stream, before the final metadata/relationship lookups. */
 function matchingStream(query: Query): string | null {
@@ -48,20 +48,21 @@ export function applyVisualDeduplication<T extends Query>(query: T, enabled: boo
     let unique = "unique";
     let suffix = 2;
     while (unique in query.operations) unique = `unique-${suffix++}`;
-    // Zero-weight required inputs are complete eligibility sets, not ranked
-    // candidate searches. Their limits must never be reduced by deduplication.
-    const eligibilityInputs = new Set<string>();
+    // Keep the model's shortlist bounded and zero-weight eligibility sets complete.
+    const fixedLimitInputs = new Set<string>();
     for (const operation of Object.values(query.operations)) {
-        if (!operation || typeof operation !== "object" || !("factory" in operation) || operation.factory !== "ReciprocalRankFusion" || !("parameters" in operation) || !("inputs" in operation)) continue;
-        const parameters = operation.parameters as Record<string, string>;
+        if (!operation || typeof operation !== "object" || !("factory" in operation) || !("inputs" in operation)) continue;
         const inputs = operation.inputs as Record<string, string>;
+        if (operation.factory === "CaptionQuestion") fixedLimitInputs.add(inputs.in);
+        if (operation.factory !== "ReciprocalRankFusion" || !("parameters" in operation)) continue;
+        const parameters = operation.parameters as Record<string, string>;
         for (const alias of (parameters.requiredInputs ?? "").split(",").map(value => value.trim()).filter(Boolean)) {
-            if (parameters[`weight.${alias}`] === "0" && inputs[alias]) eligibilityInputs.add(inputs[alias]);
+            if (parameters[`weight.${alias}`] === "0" && inputs[alias]) fixedLimitInputs.add(inputs[alias]);
         }
     }
     const operations: Record<string, unknown> = {};
     for (const [name, operation] of Object.entries(query.operations)) {
-        if (!eligibilityInputs.has(name) && operation && typeof operation === "object" && (("field" in operation && typeof operation.field === "string") || ("factory" in operation && operation.factory === "FilteredRetrieval"))) {
+        if (!fixedLimitInputs.has(name) && operation && typeof operation === "object" && (("field" in operation && typeof operation.field === "string") || ("factory" in operation && operation.factory === "FilteredRetrieval"))) {
             const parameters = "parameters" in operation && typeof operation.parameters === "object" ? operation.parameters : {};
             operations[name] = {...operation, parameters: {...parameters, limit: String(config.candidateLimit)}};
         } else if (name !== source && operation && typeof operation === "object" && "inputs" in operation && operation.inputs && typeof operation.inputs === "object") {
