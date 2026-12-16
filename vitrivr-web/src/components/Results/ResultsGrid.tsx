@@ -14,7 +14,7 @@ export default function ResultsGrid({items, beforeNavigate, feedback}: {items: M
     }
     return (
         <div className="results-grid sc-resultsGrid">
-            {items.map(({id, parentId, kind, url, videoUrl, name, mediaItemName, thumbUrl, rawType, start, end, searchRank, videoRank, score, properties}, index) => {
+            {items.map(({id, parentId, kind, url, videoUrl, name, mediaItemName, sourcePath, thumbUrl, rawType, start, end, searchRank, videoRank, score, properties}, index) => {
                 const logRanks = {videoRank: videoRank ?? videoRanks.get(parentId || mediaItemName || id), displayPosition: index + 1};
                 const eligible = properties?.["fusion.feedbackEligible"] === "true" && feedback?.eligibleIds.includes(id);
                 const evidence = fusionEvidence(properties).filter(source => source.weight !== 0);
@@ -27,7 +27,8 @@ export default function ResultsGrid({items, beforeNavigate, feedback}: {items: M
                 }
                 if (kind === "video") {
                     return <ResultItem {...logRanks} mappingError={properties?.["prak.mappingError"]} evidence={evidence} resultScore={score} relevance={relevance} key={id} id={id} searchRank={searchRank} kind="video" showDuration start={start} end={end}
-                        mediaItemName={mediaItemName ?? name} preload="none" controls={false}
+                        mediaItemName={mediaItemName ?? name} sourcePath={sourcePath} posterOnly={settings.frontendView === "VBS"}
+                        preload="none" controls={false}
                         mediaClassName="ri-media" getPosterSrc={() => thumbUrl ?? ""}
                         getVideoSrc={() => url} getFallbackVideoSrc={() => videoUrl} caption={resultName(mediaItemName ?? name, settings.frontendView)} onBeforeOpen={beforeNavigate}/>;
                 }

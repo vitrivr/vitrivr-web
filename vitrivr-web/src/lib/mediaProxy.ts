@@ -1,13 +1,21 @@
 /** Route configured media through a same-origin capture proxy; leave unrelated URLs alone. */
-export function mediaCaptureUrl(url: string, mediaBase: string, proxyBase: string): string {
-    if (!mediaBase || !proxyBase) return url;
+export function mediaCaptureUrl(url: string, mediaBase: string | (string | undefined)[], proxyBase: string): string {
+    if (!proxyBase) return url;
+    let source: URL;
     try {
-        const source = new URL(url);
-        const configured = new URL(mediaBase);
-        const prefix = configured.pathname.replace(/\/$/, "");
-        if (source.origin !== configured.origin || !source.pathname.startsWith(`${prefix}/`)) return url;
-        return `${proxyBase.replace(/\/$/, "")}${source.pathname}${source.search}`;
+        source = new URL(url);
     } catch {
         return url;
     }
+    for (const base of typeof mediaBase === "string" ? [mediaBase] : mediaBase) {
+        if (!base) continue;
+        try {
+            const configured = new URL(base);
+            const prefix = configured.pathname.replace(/\/$/, "");
+            if (source.origin === configured.origin && source.pathname.startsWith(`${prefix}/`)) {
+                return `${proxyBase.replace(/\/$/, "")}${source.pathname}${source.search}`;
+            }
+        } catch { continue; }
+    }
+    return url;
 }

@@ -96,7 +96,7 @@ export default function NearestNeighbor({id, queryVector, onResultsChange}: Near
                 const response = await retrieval.postExecuteQuery(schema, applyVisualDeduplication(applyQueryFilters(body, queryFilters, enabledResourceFilters(settings.enabledResourceFilters, settings.frontendView)), visualDeduplicationEnabled, settings.visualDeduplication));
                 if (cancelled) return;
 
-                const mapped = mapNeighborResults(response, {video: buildHlsUrl, thumbnail: id => thumbnailURL(id, settings.frontendView), file: path => videoURL(path, settings.frontendView)}, settings.frontendView).filter(
+                const mapped = mapNeighborResults(response, {video: buildHlsUrl, thumbnail: (id, path) => thumbnailURL(id, settings.frontendView, path), file: path => videoURL(path, settings.frontendView)}, settings.frontendView).filter(
                     (neighbor) => neighbor.id !== id
                 );
                 setVectorsById((previous) => {

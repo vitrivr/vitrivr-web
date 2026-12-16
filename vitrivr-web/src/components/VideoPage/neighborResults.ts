@@ -61,7 +61,7 @@ function nsToSeconds(value: number): number {
  * Maps each result to a mediaItem.
  * @param response of vitrivr
  */
-export function mapNeighborResults(response: RetrievablesResponse, urls: {video: (id: string) => string; thumbnail: (id: string) => string; file?: (path: string) => string}, view: FrontendView = "CASTLE"): MediaItem[] {
+export function mapNeighborResults(response: RetrievablesResponse, urls: {video: (id: string) => string; thumbnail: (id: string, path?: string) => string; file?: (path: string) => string}, view: FrontendView = "CASTLE"): MediaItem[] {
     const retrievables = response.retrievables ?? [];
     const output: MediaItem[] = [];
     const videoRanks = new Map<string, number>();
@@ -96,7 +96,7 @@ export function mapNeighborResults(response: RetrievablesResponse, urls: {video:
             videoUrl,
             sourcePath: filePath,
             name: mediaItemName ?? parentId ?? id,
-            thumbUrl: urls.thumbnail(id),
+            thumbUrl: urls.thumbnail(id, filePath),
             start,
             end,
             rawType: retrievable.type,

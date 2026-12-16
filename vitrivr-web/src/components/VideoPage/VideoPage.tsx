@@ -66,11 +66,12 @@ export default function VideoPage() {
     const {recordings, loading: recordingsLoading, error: recordingsError} = useCastleRecordings(schema, isCastleView);
     const item = items.find((it) => it.id === id);
     const mediaItemName = item?.mediaItemName ?? routeState?.mediaItemName;
+    const sourcePath = item?.sourcePath ?? routeState?.sourcePath;
     const src = item?.url ?? routeState?.src ?? "";
     const start =
         typeof item?.start === "number" ? item.start : typeof routeState?.start === "number" ? routeState.start : 0;
 
-    const mp4Location = item?.videoUrl || routeState?.fallbackSrc || videoURL(item?.sourcePath || mediaItemName, settings.frontendView);
+    const mp4Location = item?.videoUrl || routeState?.fallbackSrc || videoURL(sourcePath || mediaItemName, settings.frontendView);
 
 
     console.log("[VideoPage]", {
@@ -84,7 +85,7 @@ export default function VideoPage() {
     const {kind, refresh: refreshTask, reportSubmissionError} = useDresTask();
     const [textAnswer, setTextAnswer] = useState("");
 
-    const poster = item?.thumbUrl || routeState?.poster || (id ? thumbnailURL(id, settings.frontendView) : "");
+    const poster = item?.thumbUrl || routeState?.poster || (id ? thumbnailURL(id, settings.frontendView, sourcePath || mediaItemName || mp4Location) : "");
     const [hourOffset, setHourOffset] = useState(0);
     const directFile = /\.mp4(?:$|[?#])/i.test(src) ? src : "";
     const hourlySrc = !isCastleView && directFile ? directFile : mp4Location || directFile;

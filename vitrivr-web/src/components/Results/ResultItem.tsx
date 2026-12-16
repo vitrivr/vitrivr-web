@@ -35,6 +35,7 @@ type ImageProps = {
 };
 type VideoProps = {
     kind: "video";
+    sourcePath?: string;
     posterOnly?: boolean;
     showDuration?: boolean;
     start: number;
@@ -70,6 +71,9 @@ export default function ResultItem(props: ResultItemProps) {
     const [hovered, setHovered] = useState(false);
     let media: React.ReactNode;
     let displayCaption: React.ReactNode = caption;
+    const videoPath = props.kind === "video"
+        ? (settings.frontendView === "VBS" && props.sourcePath) || props.mediaItemName
+        : undefined;
 
 
     if (props.kind === "video") {
@@ -86,10 +90,12 @@ export default function ResultItem(props: ResultItemProps) {
         } = props;
 
         const src = getVideoSrc(id);
-        const poster = getPosterSrc?.(id) || thumbnailURL(id, settings.frontendView);
-        const fallbackSrc = props.getFallbackVideoSrc?.(id) || videoURL(props.mediaItemName, settings.frontendView);
+        const poster = getPosterSrc?.(id) || thumbnailURL(id, settings.frontendView, videoPath);
+        const fallbackSrc = props.getFallbackVideoSrc?.(id) || videoURL(videoPath, settings.frontendView);
         displayCaption = caption;
-        media = props.posterOnly ? <img className={mediaClassName} src={poster} alt={typeof caption === "string" ? caption : "Video preview"} decoding="async"/> : <HlsVideoPlayer className={mediaClassName} src={src} fallbackSrc={fallbackSrc} poster={poster}
+        media = props.posterOnly ? <img className={mediaClassName} src={poster || undefined}
+            alt={typeof caption === "string" ? caption : "Video preview"}
+            loading={settings.frontendView === "VBS" ? "lazy" : undefined} decoding="async"/> : <HlsVideoPlayer className={mediaClassName} src={src} fallbackSrc={fallbackSrc} poster={poster}
             controls={controls} autoPlay={autoPlay} loop={loop} muted={muted} preload={preload} startTime={start}
             style={{objectFit: "cover"}}/>;
     } else if (props.kind === "custom") {
@@ -150,9 +156,10 @@ export default function ResultItem(props: ResultItemProps) {
         props.kind === "video"
             ? {
                 src: props.getVideoSrc(id),
-                fallbackSrc: props.getFallbackVideoSrc?.(id) || videoURL(props.mediaItemName, settings.frontendView),
-                poster: props.getPosterSrc?.(id) || thumbnailURL(id, settings.frontendView),
+                fallbackSrc: props.getFallbackVideoSrc?.(id) || videoURL(videoPath, settings.frontendView),
+                poster: props.getPosterSrc?.(id) || thumbnailURL(id, settings.frontendView, videoPath),
                 mediaItemName: props.mediaItemName,
+                sourcePath: props.sourcePath,
                 start: props.start,
                 end: props.end,
             }

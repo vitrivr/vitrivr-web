@@ -1,4 +1,4 @@
-import {mediaConfiguration} from "../../lib/mediaSources.ts";
+import {mediaConfiguration, videoCaptureBases} from "../../lib/mediaSources.ts";
 import {requestCLIPVector} from "../../lib/pythonDescriptorServer.ts";
 import {mediaCaptureUrl} from "../../lib/mediaProxy.ts";
 import {uuid} from "../../utils/uuid.ts";
@@ -179,12 +179,13 @@ export async function generateVideoThumbnail(url: string, seekTime: number, sign
     const cached = thumbnailCache.get(key);
     if (cached) return cached;
     const config = mediaConfiguration();
+    const videoBases = videoCaptureBases(config);
     const useStream = streamUrl && (Hls.isSupported() || document.createElement("video").canPlayType("application/vnd.apple.mpegurl"));
     const proxy = import.meta.env.VITE_MEDIA_CAPTURE_PROXY ?? (import.meta.env.DEV ? "/frame-media" : "");
-    const captureUrl = mediaCaptureUrl(useStream ? streamUrl : url, useStream ? config.hlsBase : config.videoBase, proxy);
+    const captureUrl = mediaCaptureUrl(useStream ? streamUrl : url, useStream ? config.hlsBase : videoBases, proxy);
     let thumbnail = await captureVideoThumbnail(captureUrl, seekTime, signal);
     if (!thumbnail && useStream && !signal?.aborted) {
-        thumbnail = await captureVideoThumbnail(mediaCaptureUrl(url, config.videoBase, proxy), seekTime, signal);
+        thumbnail = await captureVideoThumbnail(mediaCaptureUrl(url, videoBases, proxy), seekTime, signal);
     }
     if (thumbnail && !signal?.aborted) {
         if (thumbnailCache.size >= 48) thumbnailCache.delete(thumbnailCache.keys().next().value!);

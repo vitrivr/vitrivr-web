@@ -31,8 +31,8 @@ type RawSchema = string | { name?: string; [key: string]: unknown };
  * @param id - Segment or media identifier used to locate the thumbnail
  * @returns The absolute thumbnail URL, or an empty string if it cannot be built
  */
-export function thumbnailURL(id: string, view: FrontendView = "CASTLE"): string {
-    return thumbnailMediaUrl(id, view);
+export function thumbnailURL(id: string, view: FrontendView = "CASTLE", filePath?: string): string {
+    return thumbnailMediaUrl(id, view, undefined, filePath);
 }
 
 
@@ -146,7 +146,7 @@ export function buildSegmentMediaUrls(r: VitrivrRetrievable, view: FrontendView 
     const filePath = pickFilePath(r);
     const parentId = r.relationship?.partOf?.id;
     const {url, videoUrl} = resolveVideoSources(typeof parentId === "string" ? parentId : "", filePath, view, config);
-    const thumbUrl = id ? thumbnailMediaUrl(id, view, config) : "";
+    const thumbUrl = id ? thumbnailMediaUrl(id, view, config, filePath) : "";
     const filename = filePath ? basenameFromPath(filePath) : undefined;
 
     return {url, videoUrl, thumbUrl, filePath: filePath ?? undefined, filename};
