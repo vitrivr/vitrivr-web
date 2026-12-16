@@ -53,6 +53,7 @@ export type InputProps = {
     placeholder?: string;
     name?: string;
     id?: string;
+    maxLength?: number;
 };
 
 export default function Input({
@@ -65,6 +66,7 @@ export default function Input({
                                   placeholder = "Enter textual query.",
                                   name,
                                   id,
+                                  maxLength,
                               }: InputProps) {
     if (type === "image") {
         return (
@@ -79,6 +81,7 @@ export default function Input({
             <textarea
                 id={id}
                 name={name}
+                maxLength={maxLength}
                 placeholder={placeholder}
                 value={value}
                 onChange={(e) => onChange?.(e.target.value)}

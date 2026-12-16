@@ -4,6 +4,7 @@ import {interactionLogger} from "../index.ts";
 import {editingPeriods} from "../editing.ts";
 
 function requestKind(options: ApiRequestOptions): string {
+    if (options.url.endsWith("/query/rerank")) return "query.rerank";
     const operations = Object.values(options.body?.operations ?? {}) as {field?: string; factory?: string}[];
     if (operations.some(operation => operation?.field === "videoqa")) return "qa";
     if (operations.some(operation => operation?.factory === "PrakLocalFeedback")) return "query.feedback";

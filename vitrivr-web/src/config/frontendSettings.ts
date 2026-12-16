@@ -1,6 +1,6 @@
 import jsonDefaults from "./frontendSettings.json" with {type: "json"};
 import type {VisualDeduplicationSettings} from "../lib/visualDeduplication.ts";
-import {vlmModelOptions, type VlmRerankingPreferences} from "../lib/vlm.ts";
+import type {VlmRerankingPreferences} from "../lib/vlm.ts";
 import {queryTypeOptions} from "./queryModalities.ts";
 
 import {normalizeDresNaming, type DresNamingSettings} from "../dres/naming.ts";
@@ -48,10 +48,10 @@ export function normalizeFrontendSettings(value: unknown): FrontendSettings {
     if (!Number.isFinite(visual.similarityThreshold) || visual.similarityThreshold < 0 || visual.similarityThreshold > 1) throw new Error("Similarity threshold must be between 0 and 1.");
     if (!Number.isFinite(visual.timeWindowSeconds) || visual.timeWindowSeconds < 0) throw new Error("Time window must be zero or greater.");
     if (!Number.isInteger(visual.candidateLimit) || visual.candidateLimit < 1 || !Number.isInteger(visual.limit) || visual.limit < 1) throw new Error("Candidate and result limits must be positive whole numbers.");
-    const vlm = {...jsonDefaults.vlmReranking, ...record(input.vlmReranking)};
-    const model = vlmModelOptions.find(option => option.value === vlm.model)?.value;
-    if (!model) throw new Error("Unknown VLM reranking model.");
-    if (!Number.isInteger(vlm.candidateLimit) || vlm.candidateLimit < 1 || vlm.candidateLimit > 1000) throw new Error("VLM candidate limit must be a whole number between 1 and 1000.");
+    const savedVlm = record(input.vlmReranking);
+    const vlm = {...jsonDefaults.vlmReranking, ...savedVlm};
+    if (typeof vlm.model !== "string" || !vlm.model.trim()) throw new Error("Enter a VLM reranking model alias.");
+    const model = "candidateLimit" in savedVlm && vlm.model.trim() === "qwen3-vl-4b" ? jsonDefaults.vlmReranking.model : vlm.model.trim();
     const naming = {...jsonDefaults.dresNaming, ...record(input.dresNaming)};
     const dresNaming = {
         CASTLE: normalizeDresNaming({...jsonDefaults.dresNaming.CASTLE, ...record(naming.CASTLE)}, "CASTLE"),
@@ -65,7 +65,7 @@ export function normalizeFrontendSettings(value: unknown): FrontendSettings {
         personNames: list("personNames"), recordingDays: list("recordingDays"),
         sourcePersons: list("sourcePersons"), sourceLocations: list("sourceLocations"),
         visualDeduplication: {...visual, field: visual.field.trim()},
-        vlmReranking: {model, candidateLimit: vlm.candidateLimit},
+        vlmReranking: {model},
     };
 }
 

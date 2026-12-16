@@ -14,8 +14,7 @@
   "sourcePersons": [],
   "sourceLocations": [],
   "vlmReranking": {
-    "model": "qwen3-vl-4b",
-    "candidateLimit": 50
+    "model": "qwen"
   },
   "visualDeduplication": {
     "enabled": false,

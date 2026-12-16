@@ -48,7 +48,7 @@ import {appendLocalFeedbackPool, localDiscoveryFromBlock, executeLocalFeedbackSe
 import {executeFederatedSearch, federatedQueryFromBlock, isFederatedBlock} from "../lib/prakFederated.ts";
 import {blockModalities} from "../lib/blockModalities.ts";
 import VlmReranking, {VlmRerankingToggle} from "./QueryBuilderComponents/VlmReranking.tsx";
-import {defaultVlmReranking} from "../lib/vlm.ts";
+import {defaultVlmReranking, rerankVlmCandidates, VLM_PROMPT_LIMIT} from "../lib/vlm.ts";
 import {applyVisualDeduplication} from "../lib/visualDeduplication.ts";
 import {emptyQueryFilters, enabledResourceFilters, recordingScopeCondition} from "../lib/queryFilters.ts";
 import QueryScopeFilters from "./QueryBuilderComponents/QueryScopeFilters.tsx";
@@ -63,7 +63,7 @@ import {buildQueryBlock, buildTemporalQuery, buildSegmentMediaUrls, mediaNameFro
 import {isBayesianRefinementEnabled, type FrontendView} from "../config/frontendSettings.ts";
 import type {FilterCondition} from "../lib/booleanFilters.ts";
 import {fileToBase64} from "../lib/helpers.ts";
-import {retrieval} from "../vitirvr/api/client";
+import {postRerankedQuery, retrieval} from "../vitirvr/api/client";
 import "./Results/Results.css"
 import Flash from "./QueryBuilderComponents/Flash.tsx";
 import MediaTypeFilter from "./Results/MediaTypeFilter";
@@ -344,6 +344,8 @@ function mediaFrom(resp: RetrievablesResponse, view: FrontendView = "CASTLE"): M
 
 export function SearchCard() {
     const {settings} = useFrontendSettings();
+    const isVbs = settings.frontendView === "VBS";
+    const vlmModel = settings.vlmReranking.model;
     const refinementEnabled = isBayesianRefinementEnabled(settings);
     const visualDeduplicationSettings = settings.visualDeduplication;
     const resourceFilters = enabledResourceFilters(settings.enabledResourceFilters, settings.frontendView);
@@ -355,6 +357,7 @@ export function SearchCard() {
         queryFilters, setQueryFilters,
         visualDeduplicationEnabled, setVisualDeduplicationEnabled,
         vlmReranking, setVlmReranking,
+        vlmCandidates, setVlmCandidates,
         resultView, setResultView,
         items, setItems,
         mediaFilter, setMediaFilter,
@@ -396,6 +399,27 @@ export function SearchCard() {
     const [flash, setFlash] = useState<{ show: boolean; message: string }>({show: false, message: ""});
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [rerankProgress, setRerankProgress] = useState<{completed: number; total: number} | null>(null);
+    const rerankRequest = useRef<AbortController | null>(null);
+    useEffect(() => {
+        setRerankProgress(null);
+        return () => {
+            rerankRequest.current?.abort();
+            rerankRequest.current = null;
+        };
+    }, [schema, isVbs, vlmModel, vlmReranking.enabled]);
+    const cancelReranking = () => {
+        rerankRequest.current?.abort();
+        rerankRequest.current = null;
+        setRerankProgress(null);
+    };
+    const rememberVlmCandidates = (response: RetrievablesResponse) => {
+        setVlmCandidates(isVbs ? {schema, ids: [...new Set((response.retrievables ?? []).flatMap(row => {
+            const id = row.id?.trim();
+            return id ? [id] : [];
+        }))]} : null);
+    };
+    const candidateIds = isVbs && vlmCandidates?.schema === schema ? vlmCandidates.ids : [];
     const [filterOpen, setFilterOpen] = useState(false);
     const isPrak = !isLocalFeedback && blocks.length === 1 && isFederatedBlock(blocks[0]);
     useEffect(() => () => searchRequests.invalidate(), [searchRequests]);
@@ -415,7 +439,11 @@ export function SearchCard() {
     latestQueryKey.current = queryKey;
     const priorQueryKey = useRef(queryKey);
     const submittedQueryKey = useRef(queryKey);
-    const beginSearch = () => { submittedQueryKey.current = queryKey; return searchRequests.begin(); };
+    const beginSearch = () => {
+        cancelReranking();
+        submittedQueryKey.current = queryKey;
+        return searchRequests.begin();
+    };
     const isCurrentSearch = (generation: number) => searchRequests.isCurrent(generation) && submittedQueryKey.current === latestQueryKey.current;
     useEffect(() => {
         if (priorQueryKey.current !== queryKey ||
@@ -469,6 +497,8 @@ export function SearchCard() {
 
     const resetAll = () => {
         searchRequests.invalidate();
+        cancelReranking();
+        setVlmCandidates(null);
         setPrakSession(null);
         setLocalFeedbackSession(null);
         setVisibleCount(pageSize);
@@ -543,6 +573,7 @@ export function SearchCard() {
                 throw new Error("PraK results are missing local playback metadata. Previous results were kept.");
             }
             setItems(media);
+            rememberVlmCandidates(result.response);
             setRaw(truncateJson(result.response));
             setVisibleCount(pageSize);
             setPrakSession({schema, queryKey, request, prakCandidates: result.prakCandidates, fusionState: result.fusionState,
@@ -583,6 +614,7 @@ export function SearchCard() {
             const media = refine ? projectLocalFeedbackMedia(result.response, items) : mediaFrom(result.response, settings.frontendView);
             if (media.length !== result.response.retrievables.length) throw new Error("Local results are missing playback metadata. Previous results were kept.");
             setItems(media); setRaw(truncateJson(result.response)); setVisibleCount(pageSize);
+            rememberVlmCandidates(result.response);
             setLocalFeedbackSession(refinementEnabled ? {schema, queryKey, localState: result.localState, eligibleIds: result.eligibleIds,
                 resultIds: result.resultIds, selectedIds: [], ranking: result.ranking} : null);
             setPrakSession(null);
@@ -650,6 +682,7 @@ export function SearchCard() {
             if (!isCurrentSearch(generation)) return;
             const request = applyVisualDeduplication(body, visualDeduplicationEnabled, settings.visualDeduplication);
             setItems([]);
+            setVlmCandidates(null);
             setRaw("");
             setFlash({show: false, message: ""});
             printVitrivrRequest(request);
@@ -691,6 +724,7 @@ export function SearchCard() {
             });
 
             setItems(media);
+            rememberVlmCandidates(resp);
             console.log(media.at(-1)?.id) // this is the wrong id, we need the parent id
             setLoading(false);
         } catch (err) {
@@ -699,6 +733,34 @@ export function SearchCard() {
             setError(err instanceof Error ? err.message : String(err));
         } finally {
             if (isCurrentSearch(generation)) setLoading(false);
+        }
+    };
+    const onRerank = async (count: number) => {
+        const text = vlmReranking.prompt.trim();
+        if (!vlmReranking.enabled || loading || rerankRequest.current || !candidateIds.length || !text || text.length > VLM_PROMPT_LIMIT) return;
+        const request = new AbortController();
+        const selectedIds = candidateIds.slice(0, count);
+        rerankRequest.current = request;
+        setRerankProgress({completed: 0, total: selectedIds.length});
+        setError(null);
+        try {
+            const rankedIds = await rerankVlmCandidates(selectedIds, vlmModel, text,
+                body => postRerankedQuery(schema, body, request.signal), request.signal,
+                completed => setRerankProgress({completed, total: selectedIds.length}), vlmReranking.source);
+            if (request.signal.aborted) return;
+            const orderedIds = [...rankedIds, ...candidateIds.slice(selectedIds.length)];
+            const positions = new Map(orderedIds.map((id, index) => [id, index]));
+            setItems(previous => [...previous]
+                .sort((a, b) => (positions.get(a.id) ?? orderedIds.length) - (positions.get(b.id) ?? orderedIds.length))
+                .map(item => ({...item, searchRank: undefined, videoRank: undefined})));
+        } catch (err) {
+            if (!request.signal.aborted) setError(`VLM reranking failed. ${feedbackErrorMessage(err)}`);
+            request.abort();
+        } finally {
+            if (rerankRequest.current === request) {
+                rerankRequest.current = null;
+                setRerankProgress(null);
+            }
         }
     };
     const beforeNavigate = () => setScrollY(window.scrollY);
@@ -761,7 +823,7 @@ export function SearchCard() {
                                 </div>
 
                                 <div className="sc-resultsControls">
-                                    {settings.frontendView === "VBS" && <VlmRerankingToggle value={vlmReranking} onChange={setVlmReranking}/>}
+                                    {isVbs && <VlmRerankingToggle value={vlmReranking} onChange={setVlmReranking}/>}
                                     {activeFeedbackSession && <div className="sc-feedbackActions">
                                         <span role="status">{activeFeedbackSession.selectedIds.length} relevant{activeFeedbackSession.ranking === "bayes" ? " · Bayesian ranking" : ""}</span>
                                         <button className="btn btn-primary" type="button" disabled={loading || !activeFeedbackSession.selectedIds.length || !feedbackReady}
@@ -778,7 +840,7 @@ export function SearchCard() {
                                             setResultView(view);
                                             setVisibleCount(view === "video" ? GROUP_PAGE_SIZE : PAGE_SIZE);
                                         }}>
-                                            <option value="ranked">Original order</option>
+                                            <option value="ranked">{isVbs ? "Ranked" : "Original order"}</option>
                                             <option value="video">By video</option>
                                         </select>
                                     </label>
@@ -803,7 +865,8 @@ export function SearchCard() {
                                     />
                                 </div>
                                 </div>
-                                {settings.frontendView === "VBS" && <VlmReranking value={vlmReranking} onChange={setVlmReranking} candidateCount={items.length}/>}
+                                {isVbs && <VlmReranking value={vlmReranking} onChange={setVlmReranking} candidateCount={candidateIds.length}
+                                    disabled={loading} progress={rerankProgress} onRerank={onRerank}/>}
                             </div>
 
                             <div className="panel__body stack">

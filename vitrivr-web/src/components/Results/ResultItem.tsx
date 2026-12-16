@@ -191,7 +191,7 @@ export default function ResultItem(props: ResultItemProps) {
                     style={{textDecoration: "none", color: "inherit", display: "block"}}
                 >
                         {media}
-                        {props.searchRank != null && <span className="sc-rank" aria-label={`Original result position ${props.searchRank}`}>#{props.searchRank}</span>}
+                        {props.searchRank != null && <span className="sc-rank" aria-label={`Result position ${props.searchRank}`}>#{props.searchRank}</span>}
                         {props.kind === "video" && props.showDuration && Number.isFinite(props.start) && (
                             <span className="sc-duration" aria-label="Segment start time">{Math.floor(Math.max(0, props.start) / 60).toString().padStart(2, "0")}:{Math.floor(Math.max(0, props.start) % 60).toString().padStart(2, "0")}</span>
                         )}

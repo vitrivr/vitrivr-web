@@ -19,6 +19,8 @@ export function buildHlsUrl(parentId: string): string { return hlsMediaUrl(paren
 type SearchState = {
     vlmReranking: VlmRerankingSettings;
     setVlmReranking: React.Dispatch<React.SetStateAction<VlmRerankingSettings>>;
+    vlmCandidates: {schema: string; ids: string[]} | null;
+    setVlmCandidates: React.Dispatch<React.SetStateAction<SearchState["vlmCandidates"]>>;
     localFeedbackSession: LocalFeedbackSession | null;
     setLocalFeedbackSession: React.Dispatch<React.SetStateAction<LocalFeedbackSession | null>>;
     prakSession: FederatedSession | null;
@@ -87,6 +89,7 @@ export function SearchProvider({children, initial}: {
     const [queryFilters, setQueryFilters] = useState<QueryFilters>(emptyQueryFilters);
     const [resultView, setResultView] = useState<"ranked" | "video">("ranked");
     const [vlmReranking, setVlmReranking] = useState(defaultVlmReranking);
+    const [vlmCandidates, setVlmCandidates] = useState<SearchState["vlmCandidates"]>(null);
     const [items, setItems] = useState<SearchState["items"]>([]);
     const [mediaFilter, setMediaFilter] = useState<MediaFilter>({
         image: true,
@@ -115,6 +118,7 @@ export function SearchProvider({children, initial}: {
         <SearchCtx.Provider
             value={{
                 vlmReranking, setVlmReranking,
+                vlmCandidates, setVlmCandidates,
                 localFeedbackSession, setLocalFeedbackSession,
                 prakSession, setPrakSession, searchRequests,
                 visualDeduplicationEnabled,
