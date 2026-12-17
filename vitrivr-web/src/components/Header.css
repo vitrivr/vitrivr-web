@@ -3,7 +3,7 @@
 .header__inner {
     max-width: var(--max);
     margin: 0 auto;
-    padding: .75rem var(--gutter);
+    padding: .5rem var(--gutter);
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
@@ -17,7 +17,19 @@
 .header__auth { display: flex; align-items: center; gap: 10px; }
 .header__user { color: var(--text-2); font-size: 13px; }
 .header__btn { height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; }
-.header__settingsButton { display: inline-flex; align-items: center; justify-content: center; width: 34px; padding: 0; }
+.header__actions .header__btn {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--control-min-height);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-2);
+}
+.header__actions .header__btn:hover { background: var(--surface-2); color: var(--text); }
+.header__actions .header__btn:focus-visible { outline: 2px solid var(--brand-ink); outline-offset: 2px; }
+.header__settingsButton, .theme-toggle { width: var(--control-min-height); padding: 0; }
 .header__settings { width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 18px 60px #0005; }
 .header__settings::backdrop { background: #06172299; }
 .header__settingsContent { display: grid; gap: 24px; padding: 24px; }

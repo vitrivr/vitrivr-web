@@ -36,12 +36,11 @@
 .search-shell > .layout { padding: 20px 24px; }
 .search-shell .header { background: var(--surface); }
 .search-shell .header__user { color: var(--text-2); }
-.search-shell .header__btn {
+.search-shell .header__settings .header__btn {
     background: var(--input-bg);
     border-color: var(--line);
     color: var(--text);
 }
-.search-shell .theme-toggle { width: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--text-3); }
 .search-shell--dark .header__logo { filter: brightness(0) invert(1); }
 .sc-workspace {
     display: grid;
