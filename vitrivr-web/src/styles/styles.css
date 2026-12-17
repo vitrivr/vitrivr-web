@@ -78,6 +78,11 @@ button, input, select, textarea {
     font: inherit;
 }
 
+select {
+    box-sizing: border-box;
+    min-height: var(--control-min-height);
+}
+
 a {
     color: var(--brand);
     text-decoration: none;

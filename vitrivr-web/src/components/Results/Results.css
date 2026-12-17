@@ -217,7 +217,8 @@
 .ri-textSubmission .ri-textInput { box-sizing: border-box; min-width: 0; width: 100%; max-width: none; box-shadow: none; border-radius: 6px; font-size: 12px; }
 .ri-textSubmission .btn { margin-left: auto; font-size: 11px; }
 .ri-textSubmission .ri-textInput:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
-.ri-questionAnswer { padding: 8px 12px 12px; display: grid; gap: 4px; overflow-wrap: anywhere; }
-.ri-questionAnswer small, .ri-questionAnswer details { color: var(--text-2); }
-.ri-questionAnswer summary { cursor: pointer; font-size: 0.85em; }
-.ri-questionAnswer p { margin: 4px 0 0; white-space: pre-line; }
+.ri-questionAnswer { padding: 0 12px 12px; display: grid; gap: 3px; overflow-wrap: anywhere; }
+.ri-questionAnswer small { font-size: 11px; color: var(--text-2); }
+.ri-questionAnswer strong { color: var(--text); font-size: 15px; line-height: 1.3; }
+.ri-questionAnswer p { margin: 3px 0 0; white-space: pre-line; font-size: 12px; line-height: 1.5; color: var(--text-2); }
+.ri-evidenceExcerpt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

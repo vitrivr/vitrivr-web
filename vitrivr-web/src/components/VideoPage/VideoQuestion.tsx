@@ -80,6 +80,7 @@ export default function VideoQuestion({schema, sourcePath, fileUrl, playbackUrl,
     const [stage, setStage] = useState("");
     const [error, setError] = useState("");
     const [result, setResult] = useState<{question: string; response: VideoQuestionAnswer} | null>(null);
+    const [optionsOpen, setOptionsOpen] = useState(!sourcePath);
     const active = useRef<AbortController | null>(null);
     useEffect(() => () => {
         active.current?.abort();
@@ -113,11 +114,15 @@ export default function VideoQuestion({schema, sourcePath, fileUrl, playbackUrl,
                 try { indexed = await loadVideoDescriptions(schema, sourcePath, signal); }
                 catch (cause) {
                     signal.throwIfAborted();
+                    setOptionsOpen(true);
                     throw new Error(`Could not load indexed descriptions. Enter a description and clear “Use indexed descriptions” to continue. ${videoQaErrorMessage(cause)}`);
                 }
             }
             const descriptions = [...indexed, ...manual].sort((a, b) => a.startSeconds - b.startSeconds);
-            if (!descriptions.length) throw new Error("This request needs at least one video description. Add a timed description below.");
+            if (!descriptions.length) {
+                setOptionsOpen(true);
+                throw new Error("Add a timed description to ask about this video.");
+            }
             const base = {model: model.trim(), question: text, descriptions};
             let request: VideoQuestionRequest = base;
             if (mode === "thumbnails") {
@@ -160,75 +165,83 @@ export default function VideoQuestion({schema, sourcePath, fileUrl, playbackUrl,
         if (video && Number.isFinite(seconds) && seconds >= 0) video.currentTime = seconds;
     }
 
-    return <details className="vp-videoQuestion" data-log-area="video-qa">
-        <summary>Video QA</summary>
+    return <section className="vp-videoQuestion" data-log-area="video-qa" aria-label="Ask about this video">
         <form className="vp-qaForm" onSubmit={ask}>
             <fieldset className="vp-qaFields" disabled={Boolean(stage)}>
-                <label className="vp-qaField vp-qaQuestion">Question
-                    <textarea required rows={2} maxLength={VIDEO_QUESTION_LIMIT} value={question} onChange={event => setQuestion(event.target.value)} placeholder="What happens in this video?"/>
-                </label>
-                <div className="vp-qaRange">
-                    <label className="vp-qaField">Model alias
-                        <input required value={model} onChange={event => setModel(event.target.value)}/>
+                <div className="vp-qaQuestionRow">
+                    <label className="vp-qaField vp-qaQuestion">Ask about this video
+                        <textarea required rows={1} maxLength={VIDEO_QUESTION_LIMIT} value={question}
+                            onChange={event => setQuestion(event.target.value)} placeholder="What would you like to know?"/>
                     </label>
-                    <label className="vp-qaField">Inputs
-                        <select value={mode} onChange={event => {
-                            setMode(event.target.value as Mode);
-                            setClip(null);
-                        }}>
-                            <option value="descriptions">Descriptions</option>
-                            <option value="thumbnails">Descriptions and thumbnails</option>
-                            <option value="video">Descriptions and MP4</option>
-                        </select>
-                    </label>
+                    <button className="btn btn-primary" type="submit" disabled={!question.trim()} data-log-action="qa.submit">Ask</button>
                 </div>
-                <div className="vp-qaSelection">
-                    {sourcePath && <label><input type="checkbox" checked={useIndexed} onChange={event => setUseIndexed(event.target.checked)}/> Use indexed descriptions</label>}
-                    {drafts.map(draft => <div className="vp-qaDayFilter" key={draft.id}>
-                        <label className="vp-qaField">Description
-                            <textarea required rows={2} value={draft.text} onChange={event => updateDraft(draft.id, {text: event.target.value})}/>
-                        </label>
+                <details className="vp-qaOptions" open={optionsOpen} onToggle={event => setOptionsOpen(event.currentTarget.open)}
+                    onInvalidCapture={event => { event.currentTarget.open = true; setOptionsOpen(true); }}>
+                    <summary>Question settings</summary>
+                    <div className="vp-qaInputs">
                         <div className="vp-qaRange">
-                            <label className="vp-qaField">Start (seconds)
-                                <input required type="number" min="0" step="any" value={draft.start} onChange={event => updateDraft(draft.id, {start: event.target.value})}/>
+                            <label className="vp-qaField">Model alias
+                                <input required value={model} onChange={event => setModel(event.target.value)}/>
                             </label>
-                            <label className="vp-qaField">End (seconds, optional)
-                                <input type="number" min="0" step="any" value={draft.end} onChange={event => updateDraft(draft.id, {end: event.target.value})}/>
+                            <label className="vp-qaField">Inputs
+                                <select value={mode} onChange={event => {
+                                    setMode(event.target.value as Mode);
+                                    setClip(null);
+                                }}>
+                                    <option value="descriptions">Descriptions</option>
+                                    <option value="thumbnails">Descriptions and thumbnails</option>
+                                    <option value="video">Descriptions and MP4</option>
+                                </select>
                             </label>
                         </div>
-                        <button type="button" className="sc-personClear" onClick={() => setDrafts(previous => previous.filter(row => row.id !== draft.id))}>Remove description</button>
-                    </div>)}
-                    <button type="button" className="btn" onClick={() => {
-                        const start = player()?.currentTime ?? 0;
-                        const draft = {id: nextDraft.current++, text: "", start: String(Math.round(start * 1000) / 1000), end: ""};
-                        setDrafts(previous => [...previous, draft]);
-                    }}>Add timed description</button>
-                </div>
-                {mode === "thumbnails" && <label className="vp-qaField">Thumbnail timestamps (seconds)
-                    <input value={timestamps} onChange={event => setTimestamps(event.target.value)} placeholder="Current playback time"/>
-                    <span>Enter up to 16 times separated by commas. Leave blank to use the current frame.</span>
-                </label>}
-                {mode === "video" && <div className="vp-qaSelection">
-                    <label className="vp-qaField">MP4 clip (up to 16 MiB)
-                        <input type="file" accept="video/mp4,.mp4" required={!fileUrl} onChange={event => setClip(event.target.files?.[0] ?? null)}/>
-                        {fileUrl && <span>Leave blank to use the current video's original MP4.</span>}
-                    </label>
-                    {clip && <div className="vp-qaRange">
-                        <label className="vp-qaField">Clip start in original video (seconds)
-                            <input required type="number" min="0" step="any" value={clipStart} onChange={event => setClipStart(event.target.value)}/>
-                        </label>
-                        <label className="vp-qaField">Clip duration (seconds, optional)
-                            <input type="number" min="0" step="any" value={clipDuration} onChange={event => setClipDuration(event.target.value)}/>
-                        </label>
-                    </div>}
-                </div>}
-                <div className="vp-qaActions"><button className="btn btn-primary" type="submit" disabled={!question.trim()} data-log-action="qa.submit">Ask</button></div>
+                        <div className="vp-qaSelection">
+                            {sourcePath && <label><input type="checkbox" checked={useIndexed} onChange={event => setUseIndexed(event.target.checked)}/> Use indexed descriptions</label>}
+                            {drafts.map(draft => <div className="vp-qaDayFilter" key={draft.id}>
+                                <label className="vp-qaField">Description
+                                    <textarea required rows={2} value={draft.text} onChange={event => updateDraft(draft.id, {text: event.target.value})}/>
+                                </label>
+                                <div className="vp-qaRange">
+                                    <label className="vp-qaField">Start (seconds)
+                                        <input required type="number" min="0" step="any" value={draft.start} onChange={event => updateDraft(draft.id, {start: event.target.value})}/>
+                                    </label>
+                                    <label className="vp-qaField">End (seconds, optional)
+                                        <input type="number" min="0" step="any" value={draft.end} onChange={event => updateDraft(draft.id, {end: event.target.value})}/>
+                                    </label>
+                                </div>
+                                <button type="button" className="sc-personClear" onClick={() => setDrafts(previous => previous.filter(row => row.id !== draft.id))}>Remove description</button>
+                            </div>)}
+                            <button type="button" className="btn" onClick={() => {
+                                const start = player()?.currentTime ?? 0;
+                                const draft = {id: nextDraft.current++, text: "", start: String(Math.round(start * 1000) / 1000), end: ""};
+                                setDrafts(previous => [...previous, draft]);
+                            }}>Add timed description</button>
+                        </div>
+                        {mode === "thumbnails" && <label className="vp-qaField">Thumbnail timestamps (seconds)
+                            <input value={timestamps} onChange={event => setTimestamps(event.target.value)} placeholder="Current playback time"/>
+                            <span>Enter up to 16 times separated by commas. Leave blank to use the current frame.</span>
+                        </label>}
+                        {mode === "video" && <div className="vp-qaSelection">
+                            <label className="vp-qaField">MP4 clip (up to 16 MiB)
+                                <input type="file" accept="video/mp4,.mp4" required={!fileUrl} onChange={event => setClip(event.target.files?.[0] ?? null)}/>
+                                {fileUrl && <span>Leave blank to use the current video's original MP4.</span>}
+                            </label>
+                            {clip && <div className="vp-qaRange">
+                                <label className="vp-qaField">Clip start in original video (seconds)
+                                    <input required type="number" min="0" step="any" value={clipStart} onChange={event => setClipStart(event.target.value)}/>
+                                </label>
+                                <label className="vp-qaField">Clip duration (seconds, optional)
+                                    <input type="number" min="0" step="any" value={clipDuration} onChange={event => setClipDuration(event.target.value)}/>
+                                </label>
+                            </div>}
+                        </div>}
+                    </div>
+                </details>
             </fieldset>
             {stage && <div className="vp-qaPending" role="status">{stage}<button className="btn" type="button" onClick={() => active.current?.abort()}>Cancel</button></div>}
             {error && <div className="vp-message vp-message--error" role="alert">{error}</div>}
             {result && <section className="vp-qaAnswer" aria-label="Video QA answer" aria-live="polite">
                 <h3>Answer</h3>
-                <p className="vp-qaAsked">{result.question}</p>
+                {question.trim() !== result.question && <p className="vp-qaAsked">{result.question}</p>}
                 <p className="vp-qaAnswerText">{result.response.answer}</p>
                 {result.response.evidence.length > 0 && <ul className="vp-qaEvidence" aria-label="Evidence">
                     {result.response.evidence.map(({source, startSeconds, endSeconds}, index) => <li key={index}>
@@ -239,5 +252,5 @@ export default function VideoQuestion({schema, sourcePath, fileUrl, playbackUrl,
                 </ul>}
             </section>}
         </form>
-    </details>;
+    </section>;
 }

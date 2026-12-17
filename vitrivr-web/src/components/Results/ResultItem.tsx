@@ -1,3 +1,4 @@
+import {answerExcerpt, type captionAnswers} from "../../lib/captionAnswers.ts";
 import {useDresTask} from "../../dres/TaskContext.ts";
 import {submissionMediaName} from "../../dres/taskKind.ts";
 import {dresErrorMessage} from "../../dres/auth.ts";
@@ -18,7 +19,10 @@ type BaseProps = {
     videoRank?: number,
     displayPosition?: number,
     evidence?: SourceEvidence[],
-    answers?: {key: string; question: string; answer?: string; caption?: string; videoEvidence: boolean; contextual: boolean}[],
+    answers?: ReturnType<typeof captionAnswers>;
+    showCaptions?: boolean;
+    sharedQuestion?: string;
+    sharedEvidence?: boolean;
     mappingError?: string,
     resultScore?: number,
     relevance?: {selected: boolean; onToggle: () => void; disabled: boolean; reason?: string; unavailableLabel?: string},
@@ -222,10 +226,13 @@ export default function ResultItem(props: ResultItemProps) {
                     </figcaption>
                 </Link>
                 {props.answers?.map(({key, question, answer, caption, videoEvidence, contextual}) => <div className="ri-questionAnswer" key={key}>
-                    <small>{question}</small>
-                    {answer ? <><small>{contextual ? "Possible answer from this video" : videoEvidence ? "Answer from this video" : "Answer from this shot"}</small>
-                        <strong>{answer}</strong></> : <span>Scene match</span>}
-                    {caption && <details><summary>{videoEvidence ? "Show video evidence" : "Show caption"}</summary><p>{caption}</p></details>}
+                    {props.sharedQuestion !== question && <small>{question}</small>}
+                    {answer ? <>
+                        <small>{contextual ? "Possible answer" : videoEvidence ? "Video answer" : "Shot answer"}</small>
+                        <strong>{answer}</strong>
+                    </> : <small>Scene match</small>}
+                    {caption && !(props.sharedEvidence && answer) && (props.showCaptions ? <p>{caption}</p> : answer &&
+                        <p className="ri-evidenceExcerpt">{answerExcerpt(caption, answer)}</p>)}
                 </div>)}
 
                 {props.kind === "video" && kind === "text" && <form className="ri-textSubmission" aria-label="DRES text submission"

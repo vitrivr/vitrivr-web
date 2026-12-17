@@ -19,7 +19,7 @@
 .fs-section > summary { cursor: pointer; color: var(--text); font-size: 14px; font-weight: 600; }
 .fs-section > :not(summary) { margin-top: 14px; }
 .fs-field { display: grid; align-content: start; gap: 7px; min-width: 0; color: var(--text-2); font-size: 12px; }
-.fs-field :is(input, textarea, select) { width: 100%; min-width: 0; padding: 9px 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--input-bg); color: var(--text); font-size: 13px; }
+.fs-field :is(input, textarea, select) { min-height: var(--control-min-height); width: 100%; min-width: 0; padding: 9px 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--input-bg); color: var(--text); font-size: 13px; }
 .fs-field textarea { resize: vertical; min-height: 90px; }
 .fs-error { margin: 0; padding: 10px; border-radius: 7px; color: var(--berry-ink); background: var(--berry-bg); font-size: 13px; }
 .fs-footer { position: sticky; bottom: -20px; display: flex; justify-content: space-between; gap: 10px; padding: 14px 22px; margin: 0 -22px -20px; border-top: 1px solid var(--line); background: var(--surface); z-index: 1; }

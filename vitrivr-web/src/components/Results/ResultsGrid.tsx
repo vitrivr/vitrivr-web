@@ -6,7 +6,7 @@ import {useFrontendSettings} from "../../state/FrontendSettingsContext.tsx";
 import type {MediaItem} from "../SearchCard.tsx";
 
 type FeedbackControls = {mode: "local" | "federated"; eligibleIds: string[]; selectedIds: string[]; onToggle: (id: string) => void; disabled: boolean};
-export default function ResultsGrid({items, beforeNavigate, feedback}: {items: MediaItem[]; beforeNavigate: () => void; feedback?: FeedbackControls}) {
+export default function ResultsGrid({items, beforeNavigate, feedback, showCaptions, sharedQuestion, sharedEvidence}: {items: MediaItem[]; beforeNavigate: () => void; feedback?: FeedbackControls; showCaptions: boolean; sharedQuestion?: string; sharedEvidence: boolean}) {
     const {settings} = useFrontendSettings();
     const videoRanks = new Map<string, number>();
     for (const item of items) {
@@ -28,7 +28,7 @@ export default function ResultsGrid({items, beforeNavigate, feedback}: {items: M
                     return <ResultItem {...logRanks} mappingError={properties?.["prak.mappingError"]} evidence={evidence} resultScore={score} relevance={relevance} key={id} id={id} searchRank={searchRank} kind="image" mediaClassName="ri-media" onBeforeOpen={beforeNavigate}/>;
                 }
                 if (kind === "video") {
-                    return <ResultItem {...logRanks} answers={answers} mappingError={properties?.["prak.mappingError"]} evidence={evidence} resultScore={score} relevance={relevance} key={id} id={id} searchRank={searchRank} kind="video" showDuration start={start} end={end}
+                    return <ResultItem {...logRanks} answers={answers} sharedEvidence={sharedEvidence} showCaptions={showCaptions} sharedQuestion={sharedQuestion} mappingError={properties?.["prak.mappingError"]} evidence={evidence} resultScore={score} relevance={relevance} key={id} id={id} searchRank={searchRank} kind="video" showDuration start={start} end={end}
                         mediaItemName={mediaItemName ?? name} sourcePath={sourcePath} posterOnly={settings.frontendView === "VBS"}
                         preload="none" controls={false}
                         mediaClassName="ri-media" getPosterSrc={() => thumbUrl ?? ""}

@@ -58,7 +58,7 @@ import {type DropdownItem} from "./QueryBuilderComponents/Dropdown.tsx";
 import "./QueryBuilderComponents/Dropdown.css";
 import {type RadioOption} from "./QueryBuilderComponents/RadioGroup.tsx";
 import ResultsGrid from "./Results/ResultsGrid.tsx";
-import {selectQuestionResults} from "../lib/captionAnswers.ts";
+import {answerExcerpt, selectQuestionResults} from "../lib/captionAnswers.ts";
 import {groupResultsByVideo} from "./Results/groupResults.ts";
 import {buildQueryBlock, buildTemporalQuery, buildSegmentMediaUrls, mediaNameFromPath, pickFilePath, type VitrivrRetrievable} from "../lib/vitrivr.ts";
 import {isBayesianRefinementEnabled, type FrontendView} from "../config/frontendSettings.ts";
@@ -368,6 +368,7 @@ export function SearchCard() {
     } = useSearch();
     const isLocalFeedback = schema.toLowerCase() === "castle";
     const [visibleCount, setVisibleCount] = useState(resultView === "video" ? GROUP_PAGE_SIZE : PAGE_SIZE);
+    const [showCaptions, setShowCaptions] = useState(false);
     const [includeSceneMatches, setIncludeSceneMatches] = useState(false);
     const resultLogRoot = useRef<HTMLDivElement>(null);
     const loggingEnabled = useLoggingEnabled();
@@ -826,11 +827,6 @@ export function SearchCard() {
                             <div className="panel__head row-between">
                                 <div className="stack-xs">
                                     <h2 className="panel__title">Results <span className="sc-resultCount" role="status">{filteredItems.length}{filteredItems.length !== items.length ? ` of ${items.length}` : ""} results</span></h2>
-                                    {questionSelection.questionResults && questionSelection.answerCount === 0 &&
-                                        <span role="status">These shots match your search. Qwen found no answer it could support with the captions it checked.</span>}
-                                    {questionSelection.questionResults && questionSelection.answerCount > 0 && questionSelection.answerCount < sceneCount &&
-                                        <label><input type="checkbox" checked={includeSceneMatches}
-                                            onChange={event => setIncludeSceneMatches(event.target.checked)}/> Include {sceneCount - questionSelection.answerCount} scene-only matches</label>}
                                 </div>
 
                                 <div className="sc-resultsControls">
@@ -876,11 +872,27 @@ export function SearchCard() {
                                     />
                                 </div>
                                 </div>
-                                {isVbs && <VlmReranking value={vlmReranking} onChange={setVlmReranking} candidateCount={candidateIds.length}
-                                    disabled={loading} progress={rerankProgress} onRerank={onRerank}/>}
+
                             </div>
 
                             <div className="panel__body stack">
+                                {isVbs && <VlmReranking value={vlmReranking} onChange={setVlmReranking} candidateCount={candidateIds.length}
+                                    disabled={loading} progress={rerankProgress} onRerank={onRerank}/>}
+                                {(questionSelection.hasCaptions || questionSelection.questionResults) && <div className="sc-questionBar">
+                                    {questionSelection.sharedQuestion && <strong>{questionSelection.sharedQuestion}</strong>}
+                                    {questionSelection.hasCaptions && <label><input type="checkbox" checked={showCaptions}
+                                        onChange={event => setShowCaptions(event.target.checked)}/> Full captions</label>}
+                                    {questionSelection.questionResults && questionSelection.answerCount > 0 && questionSelection.answerCount < sceneCount &&
+                                        <label><input type="checkbox" checked={includeSceneMatches}
+                                            onChange={event => setIncludeSceneMatches(event.target.checked)}/> Include {sceneCount - questionSelection.answerCount} scene matches</label>}
+                                    {questionSelection.sharedEvidence && <p className="sc-sharedEvidence">
+                                        <strong>Evidence · {questionSelection.sharedEvidence.name}</strong>
+                                        {showCaptions ? questionSelection.sharedEvidence.caption :
+                                            answerExcerpt(questionSelection.sharedEvidence.caption, questionSelection.sharedEvidence.answer)}
+                                    </p>}
+                                    {questionSelection.questionResults && questionSelection.answerCount === 0 &&
+                                        <small role="status">Matching scenes found. The captions didn’t establish an answer.</small>}
+                                </div>}
                                 {localFeedbackResults && <p className="sc-personHint">Mark relevant results from any source, then refine with Bayes. The first refinement maps the complete result pool to PraK frames. Unmapped results remain at the end with an explanation.</p>}
                                 {!localFeedbackResults && activeFeedbackSession && <p className="sc-personHint">Only results with PraK evidence can be marked relevant. Local-only OCR/ASR results cannot influence PraK feedback yet. Refinement updates the visual ranking and keeps the local text rankings frozen.</p>}
                                 {error && <div className="alert alert--error">{error}</div>}
@@ -900,11 +912,11 @@ export function SearchCard() {
                                                     <h3 title={group.label}>{group.label}</h3>
                                                     <span>{group.items.length} match{group.items.length === 1 ? "" : "es"}</span>
                                                 </div>
-                                                <ResultsGrid items={group.items} beforeNavigate={beforeNavigate} feedback={feedback}/>
+                                                <ResultsGrid sharedEvidence={Boolean(questionSelection.sharedEvidence)} showCaptions={showCaptions} sharedQuestion={questionSelection.sharedQuestion} items={group.items} beforeNavigate={beforeNavigate} feedback={feedback}/>
                                             </section>
                                         ))}
                                     </div>
-                                ) : <ResultsGrid items={filteredItems.slice(0, visibleCount)} beforeNavigate={beforeNavigate} feedback={feedback}/>}
+                                ) : <ResultsGrid sharedEvidence={Boolean(questionSelection.sharedEvidence)} showCaptions={showCaptions} sharedQuestion={questionSelection.sharedQuestion} items={filteredItems.slice(0, visibleCount)} beforeNavigate={beforeNavigate} feedback={feedback}/>}
 
                                 {navigationCount > visibleCount && (
                                     <div className="row" style={{justifyContent: "center"}}>

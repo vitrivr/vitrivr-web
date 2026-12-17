@@ -116,8 +116,7 @@ export default function VideoQA({file}: {file: string}) {
                         </label>
                     </div>
                     <p className="sc-personHint">Time ranges include the start and exclude the end.</p>
-                    <details className="vp-qaOptions">
-                        <summary>Day filters</summary>
+                    <div className="vp-qaSelection">
                         {filters.map(filter => <div className="vp-qaDayFilter" key={filter.id}>
                             <label className="vp-qaField">Days
                                 <input required value={filter.days} placeholder="day1, day2" onChange={event => setFilters(previous => previous.map(row => row.id === filter.id ? {...row, days: event.target.value} : row))}/>
@@ -133,7 +132,7 @@ export default function VideoQA({file}: {file: string}) {
                             <button className="sc-personClear" type="button" onClick={() => setFilters(previous => previous.filter(row => row.id !== filter.id))}>Remove day filter</button>
                         </div>)}
                         <button className="btn" type="button" onClick={() => setFilters(previous => [...previous, {id: nextFilterId.current++, days: "", start: "", end: ""}])}>Add day filter</button>
-                    </details>
+                    </div>
                 </div>}
                     {mediaType === "frames" && <label className="vp-qaField">Maximum frames per video
                         <input type="number" min="1" max="128" step="1" required value={frames} onChange={event => setFrames(event.target.value)}/>

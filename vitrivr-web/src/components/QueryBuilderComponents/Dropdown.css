@@ -11,6 +11,7 @@
     align-items: center;
     gap: 8px;
     min-width: 160px;
+    min-height: var(--control-min-height);
     padding: 8px 12px;
     background: #ffffff;
     border: 1px solid #d1d5db;
@@ -63,6 +64,10 @@
 }
 
 .dropdown__option {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: var(--control-min-height);
     padding: 8px 10px;
     border-radius: 8px;
     cursor: pointer;
