@@ -844,7 +844,7 @@ export function SearchCard() {
                                             else setPrakSession(previous => previous ? {...previous, selectedIds: []} : previous);
                                         }}>Clear selection</button>}
                                     </div>}
-                                    <label className="sc-viewSelect">
+                                    <label className="sc-viewSelect sc-picker">
                                         View
                                         <select value={resultView} title="Option / Alt + V outside text fields" aria-keyshortcuts="Alt+V" onChange={(event) => {
                                             const view = event.target.value === "video" ? "video" : "ranked";

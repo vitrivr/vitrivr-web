@@ -63,12 +63,13 @@ export default function QueryBlock({block, onChange, onRemove, modalityOptions, 
                 onChange={prakText => onChange({prakText})} placeholder="Describe what PraK should retrieve…"/>
         </div>}
         {modes.includes("vlm") && <div className="sc-flatField">
-            <label className="label">VLM Captions
-                <select value={block.captionSearch ?? "keywords"} onChange={event => onChange({captionSearch: event.target.value === "question" ? "question" : "keywords"})}>
+            <label className="label" htmlFor={`caption-search-${block.id}`}>VLM Captions</label>
+            <span className="sc-picker">
+                <select id={`caption-search-${block.id}`} value={block.captionSearch ?? "keywords"} onChange={event => onChange({captionSearch: event.target.value === "question" ? "question" : "keywords"})}>
                     <option value="question">Ask Qwen</option>
                     <option value="keywords">Caption keywords</option>
                 </select>
-            </label>
+            </span>
             <label className="label" htmlFor={`vlm-${block.id}`}>{block.captionSearch === "question" ? "Question" : "Keywords"}</label>
             <Input type="text" id={`vlm-${block.id}`} value={block.vlmText ?? ""} onChange={vlmText => onChange({vlmText})}
                 maxLength={block.captionSearch === "question" ? VLM_PROMPT_LIMIT : undefined}

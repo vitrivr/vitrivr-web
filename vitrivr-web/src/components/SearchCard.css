@@ -81,17 +81,15 @@
 
 .sc-resultsControls .sc-viewSelect {
     box-sizing: border-box;
-    height: 40px;
     padding: 0 0 0 12px;
     gap: 4px;
-    border: 1px solid var(--line);
+    box-shadow: inset 0 0 0 1px var(--line);
     border-radius: 8px;
     background: var(--input-bg);
     font-size: 13px;
 }
 
 .sc-resultsControls .sc-viewSelect select {
-    height: 38px;
     padding-left: 4px;
     border: 0;
     background: transparent;

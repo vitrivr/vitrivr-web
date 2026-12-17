@@ -94,7 +94,7 @@
     width: 100% !important; background: var(--input-bg) !important; color: var(--text); border: 1px solid var(--line) !important; border-radius: 8px !important; padding: 10px 12px !important;
 }
 .search-shell .sc-queryPanel .field > label { width: 100%; }
-.search-shell .sc-queryPanel textarea { min-height: 80px; resize: vertical; }
+.search-shell .sc-queryPanel textarea { min-height: var(--control-min-height); resize: vertical; }
 .search-shell textarea::placeholder { color: var(--text-3); }
 .search-shell .dropdown { width: 100%; }
 .search-shell .dropdown__label, .search-shell .dropdown__option { color: var(--text); }
@@ -160,7 +160,27 @@
 
 .sc-resultsControls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .sc-viewSelect { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text-3); font-size: 12px; }
-.sc-viewSelect select { box-sizing: border-box; height: 40px; margin: 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--input-bg); color: var(--text); cursor: pointer; }
+.sc-viewSelect select { box-sizing: border-box; margin: 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--input-bg); color: var(--text); cursor: pointer; }
+.sc-picker { display: flex; align-items: center; position: relative; min-width: 0; }
+.search-shell .sc-picker select {
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: var(--control-min-height);
+    padding-inline-end: 2.25rem !important;
+    cursor: pointer;
+}
+.sc-picker::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 14px;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    color: var(--text-2);
+    transform: translateY(-2px) rotate(45deg);
+    pointer-events: none;
+}
 .sc-videoGroups { display: grid; gap: 24px; min-width: 0; }
 .sc-groupHint { margin: 0; color: var(--text-3); font-size: 12px; }
 .sc-videoGroup { min-width: 0; }
@@ -201,7 +221,7 @@
 .search-shell .btn { min-height: 40px; }
 .search-shell .btn:disabled { opacity: .6; cursor: not-allowed; }
 .search-shell .sc-queryActions { gap: 9px; }
-.search-shell .sc-queryActions .btn-primary { min-height: 44px; }
+.search-shell :is(.sc-queryActions, .sc-resultsControls) .btn { min-height: var(--control-min-height); }
 .search-shell .sc-resultsPanel > .panel__head { border-bottom: 0; }
 .search-shell .sc-resultsPanel > .panel__body { padding-top: 4px; }
 .search-shell .sc-resultsPanel .sc-resultCount { display: inline-block; }

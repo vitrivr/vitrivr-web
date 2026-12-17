@@ -4,6 +4,7 @@
     /* layout */
     --max: 2000px;
     --gutter: 18px;
+    --control-min-height: 3rem;
 
     /* spacing */
     --s-1: 6px;
