@@ -1,3 +1,5 @@
+import {timedSegment, videoSegmentsQuery} from "./videoSegments.ts";
+
 export const VIDEO_QUESTION_LIMIT = 4_000;
 export const VIDEO_THUMBNAIL_COUNT = 16;
 export const VIDEO_CLIP_MAX_BYTES = 16 * 1024 * 1024;
@@ -13,12 +15,8 @@ export type VideoEvidence = {source: "DESCRIPTION" | "THUMBNAIL" | "VIDEO"; star
 export type VideoQuestionAnswer = {answer: string; evidence: VideoEvidence[]};
 
 export function videoDescriptionsQuery(path: string) {
-    return {inputs: {}, operations: {
-        sources: {factory: "FilteredRetrieval", inputs: {}, parameters: {limit: "2147483647", retrievableType: "SOURCE:VIDEO"}, filter: {type: "exists", field: "file"}},
-        source: {factory: "FieldLookupLateFilter", inputs: {in: "sources"}, parameters: {field: "file", comparison: "==", keys: "path", value: path}},
-        relations: {factory: "RelationExpander", inputs: {in: "source"}, parameters: {incoming: "partOf"}},
-        shots: {factory: "RelationResolver", inputs: {in: "relations"}, parameters: {predicate: "partOf"}},
-        time: {factory: "FieldLookup", inputs: {in: "shots"}, parameters: {field: "time"}},
+    const query = videoSegmentsQuery(path);
+    return {...query, operations: {...query.operations,
         captions: {factory: "FieldLookup", inputs: {in: "time"}, parameters: {field: "vlmcaption"}},
     }, output: "captions"};
 }
@@ -26,15 +24,11 @@ export function videoDescriptionsQuery(path: string) {
 const isTimestamp = (value: number) => Number.isFinite(value) && value >= 0;
 
 export function indexedVideoDescriptions(rows: {id: string; descriptors: Record<string, unknown>}[]): VideoDescription[] {
-    return rows.flatMap(({id, descriptors}) => {
-        const text = descriptors["vlmcaption.caption"];
-        const start = descriptors["time.start"];
-        const end = descriptors["time.end"];
-        if (typeof text !== "string" || !text.trim() || (typeof start !== "number" && typeof start !== "string")
-            || !String(start).trim() || !isTimestamp(Number(start))) return [];
-        const startSeconds = Number(start) / 1e9;
-        const endSeconds = (typeof end === "number" || (typeof end === "string" && end.trim())) ? Number(end) / 1e9 : NaN;
-        return [{text: text.trim(), startSeconds, ...(Number.isFinite(endSeconds) && endSeconds >= startSeconds ? {endSeconds} : {}), shotId: id}];
+    return rows.flatMap(row => {
+        const text = row.descriptors["vlmcaption.caption"];
+        const segment = timedSegment(row);
+        if (!segment || typeof text !== "string" || !text.trim()) return [];
+        return [{text: text.trim(), startSeconds: segment.start, ...(segment.end !== undefined ? {endSeconds: segment.end} : {}), shotId: segment.id}];
     }).sort((a, b) => a.startSeconds - b.startSeconds);
 }
 

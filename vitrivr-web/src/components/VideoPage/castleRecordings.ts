@@ -1,7 +1,7 @@
 import {getHourFromFilename, parseVideoURL} from "./VideoHourUtils.ts";
 import {directVideoUrl, hlsMediaUrl, type MediaConfiguration} from "../../lib/mediaSources.ts";
 
-export type CastleRecording = {id: string; file: string; stream: string; day: string; source: string; hour: number};
+export type CastleRecording = {id: string; sourcePath: string; file: string; stream: string; day: string; source: string; hour: number};
 
 /** Source IDs address HLS playlists; segment IDs and fabricated UUIDs do not. */
 export function recordingCatalogueQuery() {
@@ -19,7 +19,7 @@ export function mapCastleRecordings(rows: {id?: string; type?: string; descripto
         const info = parseVideoURL(file);
         if (!info) return [];
         const hour = getHourFromFilename(info.filename);
-        return hour !== null ? [{id: row.id, file, stream: hlsMediaUrl(row.id, config), day: info.day, source: info.source, hour}] : [];
+        return hour !== null ? [{id: row.id, sourcePath: path, file, stream: hlsMediaUrl(row.id, config), day: info.day, source: info.source, hour}] : [];
     });
 }
 

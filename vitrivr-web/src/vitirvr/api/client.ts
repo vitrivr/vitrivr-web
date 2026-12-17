@@ -5,6 +5,7 @@ import type {VlmRerankingRequest, VlmRerankingResponse} from "../../lib/vlm.ts";
 import {checkVideoQuestionSize, indexedVideoDescriptions, videoDescriptionsQuery, type VideoQuestionAnswer, type VideoQuestionRequest} from "../../lib/videoQuestion.ts";
 import type {ApiRequestOptions} from "./core/ApiRequestOptions.ts";
 import type {QueryResult} from "./models/QueryResult.ts";
+import {timedSegment, videoSegmentsQuery} from "../../lib/videoSegments.ts";
 
 export const API_BASE = import.meta.env.VITE_VITRIVR_BASE_URL;
 const config: OpenAPIConfig = {
@@ -39,6 +40,12 @@ export function postRerankedQuery(schema: string, body: VlmRerankingRequest, sig
 export async function loadVideoDescriptions(schema: string, path: string, signal: AbortSignal) {
     const response = await post<QueryResult>("/api/{schema}/query", schema, videoDescriptionsQuery(path), signal);
     return indexedVideoDescriptions(response.retrievables);
+}
+
+export async function loadVideoSegments(schema: string, path: string, signal: AbortSignal) {
+    const response = await post<QueryResult>("/api/{schema}/query", schema, videoSegmentsQuery(path), signal);
+    return response.retrievables.filter(row => row.type === "SEGMENT").flatMap(row => timedSegment(row) ?? [])
+        .sort((a, b) => a.start - b.start || a.id.localeCompare(b.id));
 }
 
 export function postVideoQuestion(schema: string, body: VideoQuestionRequest, signal: AbortSignal) {

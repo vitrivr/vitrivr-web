@@ -23,6 +23,7 @@ import {findCastleRecording} from "./castleRecordings.ts";
 import {generateVideoThumbnail} from "./ThumbnailUtils.ts";
 import {requestCLIPVector} from "../../lib/pythonDescriptorServer.ts";
 import HlsVideoPlayer from "./HLSVideoPlayer.tsx";
+import VideoSegments from "./VideoSegments.tsx";
 import "./VideoPage.css";
 
 /**
@@ -95,6 +96,7 @@ export default function VideoPage() {
     const activeMp4Src = activeRecording?.file || playback.file;
     const activeVideoSrc = activeRecording?.stream || playback.src;
     const activeOffset = playback.offset;
+    const segmentPath = activeRecording?.sourcePath ?? (activeOffset === 0 ? sourcePath : undefined);
     console.log("Item media name is: "+item?.mediaItemName)
 
     useEffect(() => {
@@ -269,10 +271,14 @@ export default function VideoPage() {
                             <span className="vp-eyebrow">Now playing</span>
                             {isCastleView && <span className="sc-count">{timeOfRecording ? `${timeOfRecording}:00` : "Current"}</span>}
                         </div>
-                        <HlsVideoPlayer key={activeVideoSrc} ref={videoRef} src={activeVideoSrc} fallbackSrc={activeMp4Src}
-                            poster={activeOffset === 0 ? poster : undefined}
-                            startTime={activeOffset === 0 ? start : 0}
-                            onTimeUpdate={setPlaybackTimestamp} preload="metadata"/>
+                        <div className="vp-videoStage">
+                            <HlsVideoPlayer key={activeVideoSrc} ref={videoRef} src={activeVideoSrc} fallbackSrc={activeMp4Src}
+                                poster={activeOffset === 0 ? poster : undefined}
+                                startTime={activeOffset === 0 ? start : 0}
+                                onTimeUpdate={setPlaybackTimestamp} preload="metadata"/>
+                            {schema && segmentPath && <VideoSegments key={JSON.stringify([schema, activeVideoSrc, segmentPath])}
+                                schema={schema} path={segmentPath} view={settings.frontendView} player={videoRef}/>}
+                        </div>
                         {nnError && <div className="vp-message vp-message--error" role="alert">{nnError}</div>}
                         <div className="vp-playerActions">
                             <button type="button" className="btn btn-primary" onClick={onSearch} disabled={searching}>
