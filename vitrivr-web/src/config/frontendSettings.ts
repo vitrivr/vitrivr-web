@@ -37,7 +37,8 @@ export function normalizeFrontendSettings(value: unknown): FrontendSettings {
         if (!Array.isArray(values) || !values.every(item => typeof item === "string")) throw new Error(`${key} must contain text values.`);
         return [...new Set(values.map(item => item.trim()).filter(Boolean))];
     };
-    if (input.frontendView !== "CASTLE" && input.frontendView !== "VBS") throw new Error("Frontend view must be CASTLE or VBS.");
+    const frontendView = jsonDefaults.frontendView;
+    if (frontendView !== "CASTLE" && frontendView !== "VBS") throw new Error("Frontend view must be CASTLE or VBS.");
     if (typeof input.bayesianRefinementEnabled !== "boolean") throw new Error("Bayesian refinement must be enabled or disabled.");
     const enabledQueryTypes = list("enabledQueryTypes").filter(type => type !== "filter");
     if (enabledQueryTypes.some(type => !queryTypeOptions.some(option => option.value === type))) throw new Error("Unknown query type.");
@@ -59,7 +60,7 @@ export function normalizeFrontendSettings(value: unknown): FrontendSettings {
     };
     return {
         dresNaming,
-        frontendView: input.frontendView,
+        frontendView,
         bayesianRefinementEnabled: input.bayesianRefinementEnabled,
         enabledQueryTypes, enabledResourceFilters,
         personNames: list("personNames"), recordingDays: list("recordingDays"),

@@ -111,13 +111,8 @@ function Header({theme, onToggleTheme, onHome}: {theme?: "light" | "dark"; onTog
                         <button type="button" className="header__btn" onClick={() => settingsRef.current?.close()} aria-label="Close settings">×</button>
                     </div>
                     <div className="header__settingsBody">
-                        <SchemaSelector value={schema} onChange={setSchema} renderControl={control => {
-                            const schemaSelector = <div className="stack-xs">
-                                <span className="label">Schema</span>
-                                {control}
-                            </div>;
-                            return settingsOpen ? <FrontendSettingsPanel schemaSelector={schemaSelector} onClose={() => settingsRef.current?.close()}/> : schemaSelector;
-                        }}/>
+                        <SchemaSelector value={schema} onChange={setSchema} renderControl={control =>
+                            settingsOpen ? <FrontendSettingsPanel schemaSelector={control} onClose={() => settingsRef.current?.close()}/> : control}/>
                     </div>
                 </div>
             </dialog>

@@ -15,7 +15,7 @@ export function FrontendSettingsProvider({children}: PropsWithChildren) {
     const saveSettings = (value: FrontendSettings) => {
         const next = normalizeFrontendSettings(value);
         setSettings(next);
-        try { localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next)); return true; }
+        try { localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({...next, frontendView: undefined})); return true; }
         catch { return false; }
     };
     return <Context.Provider value={{settings, saveSettings}}>{children}</Context.Provider>;

@@ -149,8 +149,6 @@
 .search-shell .flash { z-index: 100; }
 .search-shell .sc-duration { position: absolute; right: 6px; bottom: 6px; border-radius: 4px; padding: 2px 5px; background: #061722e6; color: #fff; font-size: 11px; font-variant-numeric: tabular-nums; }
 
-.search-shell .schema-select { display: block; width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--input-bg); color: var(--text); cursor: pointer; }
-.search-shell .schema-select option { background: var(--input-bg); color: var(--text); }
 .schema-status { display: grid; gap: 8px; font-size: 12px; color: var(--text-3); overflow-wrap: anywhere; }
 .search-shell .sc-settings { width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 18px 60px #0005; }
 .sc-settings::backdrop { background: #06172299; }

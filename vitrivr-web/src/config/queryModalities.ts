@@ -18,6 +18,15 @@ export function isVbsSearchModality(value: string): boolean {
     return value === "siglip2" || value === "vlm";
 }
 
+/** Optional modalities appear in Settings only when enabled by the project's JSON configuration. */
+export function settingsQueryModalities(view: FrontendView) {
+    return queryTypeOptions.filter(({value}) => {
+        if (view !== "VBS" && isVbsSearchModality(value)) return false;
+        if (value === "emotions" || value === "prak" || value === "person") return settings.enabledQueryTypes.includes(value);
+        return true;
+    }).map(option => ({...option, disabled: view === "VBS" && option.value === "prak"}));
+}
+
 /** Configuration controls visibility and default order; schema restrictions still apply. */
 export function enabledQueryModalities(schema = "", configured: readonly string[] = settings.enabledQueryTypes, frontendView: FrontendView = settings.frontendView as FrontendView) {
     const restricted = ["LHE", "MVK"].includes(schema.toUpperCase());

@@ -34,7 +34,6 @@
 .header__settings::backdrop { background: #06172299; }
 .header__settingsContent { display: grid; gap: 24px; padding: 24px; }
 .header__settings h2 { margin: 0; font-size: 18px; }
-.header__settings .schema-select { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--input-bg, var(--surface)); color: var(--text); }
 @media (max-width: 760px) {
     .header__inner { row-gap: 8px; }
     .header__actions { grid-column: 1 / -1; grid-row: 2; flex-wrap: wrap; }

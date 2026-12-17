@@ -86,8 +86,7 @@ export default function SchemaSelector({value, onChange, renderControl}: SchemaS
         }
     }, [schemas, value, onChange]);
 
-    const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        const next = e.target.value;
+    const handleChange = (next: string) => {
         onChange(next);
         try {
             window.localStorage.setItem("vitrivr_schema", next);
@@ -96,23 +95,20 @@ export default function SchemaSelector({value, onChange, renderControl}: SchemaS
         }
     };
 
-    const present = (control: ReactNode) => renderControl ? renderControl(control) : control;
+    const present = (content: ReactNode) => {
+        const control = <fieldset className="fs-schemaSelector"><legend>Schema</legend>{content}</fieldset>;
+        return renderControl ? renderControl(control) : control;
+    };
     if (loading) return present(<span className="schema-status" role="status">Loading schemas…</span>);
     if (error) return present(<span className="schema-status schema-status--error" role="alert">Error loading schemas: {error}</span>);
     if (!schemas.length) return present(<span className="schema-status" role="status">No schemas available</span>);
 
     return present(
-        <label style={{fontSize: 13, display: "flex", alignItems: "center", gap: 6}}>
-            <select
-                aria-label="Schema"
-                value={(value && schemas.includes(value)) ? value : schemas[0]}
-                onChange={handleChange}
-                className="schema-select"
-            >
-                {schemas.map((name) => (
-                    <option key={name} value={name}>{name}</option>
-                ))}
-            </select>
-        </label>
+        <div className="fs-schemaOptions">
+            {schemas.map(name => <label key={name} className="fs-schemaOption">
+                <input type="radio" name="schema" value={name} checked={value === name} onChange={() => handleChange(name)}/>
+                {name}
+            </label>)}
+        </div>
     );
 }
